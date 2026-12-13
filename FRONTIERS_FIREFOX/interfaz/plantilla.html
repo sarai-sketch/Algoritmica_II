@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1424" />
+  <title>FRONTIERS — Guerra de Conquista</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><span>F</span></div>
+        <div>
+          <div class="brand-name">FRONTIERS</div>
+          <div class="brand-subtitle">Guerra de conquista · C++17 · Sin servidor</div>
+        </div>
+      </div>
+      <div class="top-status">
+        <div class="status-pill"><span class="live-dot"></span><span id="phaseLabel">TU TURNO</span></div>
+        <div class="turn-box"><span>TURNO</span><strong id="turnValue">01</strong></div>
+        <button class="lab-toggle" id="labToggle" aria-pressed="false">⚙ Algoritmos</button>
+        <button class="icon-button" id="helpButton" title="Cómo jugar" aria-label="Cómo jugar">?</button>
+        <button class="new-game-button" id="newGameButton">↻ <span>Nueva partida</span></button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <section class="battle-column">
+        <div class="faction-strip">
+          <div class="faction-card blue-card">
+            <div class="faction-emblem">✦</div>
+            <div class="faction-info"><span>FEDERACIÓN AZUL</span><strong id="blueTerritory">4 <small>/ 8 bases</small></strong></div>
+            <div class="faction-resource"><span>💵 BILLETES</span><strong id="supplyValue">$ 46</strong></div>
+          </div>
+          <div class="versus">VS</div>
+          <div class="faction-card red-card">
+            <div class="faction-emblem">◆</div>
+            <div class="faction-info"><span>DOMINIO ROJO</span><strong id="redTerritory">4 <small>/ 8 bases</small></strong></div>
+            <div class="faction-resource"><span>💵 PRESUPUESTO</span><strong id="redStatus">$ 32</strong></div>
+          </div>
+        </div>
+
+        <div class="map-card">
+          <div class="map-heading">
+            <div><h1>Conquista IRONHOLD · ★ CAPITAL ROJA</h1></div>
+            <div class="map-legend"><span><i class="legend-dot blue"></i> Azul</span><span><i class="legend-dot red"></i> Rojo</span><span><i class="legend-line"></i> Conexión</span></div>
+          </div>
+          <div class="map-wrap">
+            <svg id="battleMap" viewBox="50 65 900 445" role="img" aria-label="Mapa de bases y territorios de FRONTIERS">
+              <defs>
+                <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#8bb4c9" stroke-opacity=".12" stroke-width="1"/></pattern>
+                <linearGradient id="seaGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10283b"/><stop offset="1" stop-color="#0a1b2b"/></linearGradient>
+                <filter id="softGlow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <rect width="1000" height="560" fill="url(#seaGradient)"/>
+              <rect width="1000" height="560" fill="url(#gridPattern)"/>
+              <g class="sea-lines" fill="none" stroke="#5c8ca5" stroke-opacity=".16" stroke-width="2"><path d="M20 100 C180 65 220 160 390 115 S690 55 980 130"/><path d="M-10 470 C170 420 270 510 450 460 S760 410 1010 475"/><path d="M90 270 C210 245 260 290 380 260"/><path d="M640 300 C760 270 820 330 980 290"/></g>
+              <path class="landmass" d="M82 247 L124 178 L220 115 L337 92 L420 125 L502 105 L588 128 L650 100 L755 132 L853 181 L914 245 L889 319 L930 386 L862 450 L752 472 L672 448 L581 487 L490 449 L390 472 L303 432 L207 450 L126 391 L95 320 Z"/>
+              <path class="land-detail" d="M130 245 C240 190 320 210 400 170 S580 160 650 195 S820 200 870 270"/>
+              <path class="land-detail" d="M145 360 C260 320 330 360 420 330 S600 340 690 365 S820 370 880 335"/>
+              <g id="hullLayer"></g>
+              <g id="edgeLayer"></g>
+              <g id="routeLayer"></g>
+              <g id="baseLayer"></g>
+              <g id="convoyLayer" pointer-events="none"></g>
+              <g id="soldierLayer" pointer-events="none"></g>
+              <g id="traceLayer" pointer-events="none"></g>
+              <g class="map-compass"><circle cx="920" cy="100" r="23"/><path d="M920 82 L926 101 L920 96 L914 101 Z"/><text x="920" y="136" text-anchor="middle">N</text></g>
+            </svg>
+            <div class="map-hint" id="mapHint" aria-live="polite">Selecciona una base azul para comenzar.</div>
+          </div>
+          <div class="map-footer">
+            <div class="selection-readout" id="selectionReadout"><span class="readout-dot"></span> Ninguna base seleccionada</div>
+            <div class="action-points"><span>ACCIONES</span><div id="apDots"><i class="ap-dot active"></i><i class="ap-dot active"></i></div><strong id="apValue">2 / 2</strong></div>
+          </div>
+          <div class="action-dock">
+            <div class="action-context"><strong id="actionTitle">¡Conquista Ironhold!</strong><span id="actionDescription">Primero elige una base azul de origen y después una roja resaltada.</span></div>
+            <div class="action-buttons">
+              <button class="primary-action" id="attackButton" disabled hidden>⚔ Atacar · 7</button>
+              <button class="primary-action" id="reinforceButton" disabled hidden>✚ Reforzar · 6</button>
+              <button class="secondary-action" id="convoyButton">▰ Repartir provisiones</button>
+              <button class="end-turn-button" id="endTurnButton">Siguiente turno →</button>
+            </div>
+          </div>
+          <div class="battle-message" id="battleMessage" role="status">Tu misión: conquista la capital roja ★.</div>
+        </div>
+
+        <div class="bottom-grid">
+          <section class="intel-card">
+            <div class="card-heading"><div><span class="eyebrow">INFORME DE CAMPO</span><h2>Registro de operaciones</h2></div><span class="log-indicator">● EN VIVO</span></div>
+            <div class="event-log" id="eventLog" aria-live="polite"></div>
+          </section>
+          <section class="intel-card selected-card">
+            <div class="card-heading"><div><span class="eyebrow">UNIDAD / INSTALACIÓN</span><h2>Base seleccionada</h2></div><span class="base-type-tag" id="selectedType">—</span></div>
+            <div id="selectedDetails" class="selected-details"><div class="empty-selection">Selecciona una base en el mapa para consultar su información.</div></div>
+          </section>
+        </div>
+      </section>
+
+      <aside class="control-column" id="labColumn" hidden>
+        <div class="tabs" role="tablist" aria-label="Paneles del juego">
+          <button class="tab active" data-tab="operations" role="tab" aria-selected="true">Operaciones</button>
+          <button class="tab" data-tab="algorithms" role="tab" aria-selected="false">Laboratorio</button>
+        </div>
+
+        <section class="panel-content active" id="operationsPanel">
+          <div class="panel-intro"><span class="eyebrow">CENTRO DE MANDO</span><h2>Órdenes del comandante</h2><p>Selecciona una base y ejecuta tus operaciones estratégicas.</p></div>
+          <div class="command-block">
+            <div class="command-title"><span class="command-icon attack-icon">⚔</span><div><strong>Iniciar ataque</strong><small>Conquista una base enemiga adyacente.</small></div></div>
+            <div class="target-line"><span id="attackSource">Origen: —</span><span class="target-arrow">→</span><span id="attackTarget">Objetivo: —</span></div>
+            
+          </div>
+          <div class="command-block">
+            <div class="command-title"><span class="command-icon reinforce-icon">✚</span><div><strong>Reforzar base</strong><small>Aumenta tropas y defensa de una base azul.</small></div></div>
+            
+            <div class="cost-note">Coste: 6 suministros · 1 punto de acción</div>
+          </div>
+          <div class="command-block convoy-block">
+            <div class="command-title"><span class="command-icon convoy-icon">⌁</span><div><strong>Convoy de suministros</strong><small>Elige bases amigas para planificar una ruta óptima.</small></div></div>
+            <div id="convoyChoices" class="convoy-choices" hidden></div>
+            
+            <div class="cost-note">TSP exacto · visita todos los destinos y vuelve al depósito.</div>
+          </div>
+          <div class="command-block compact-block">
+            <div class="command-title"><span class="command-icon shield-icon">◈</span><div><strong>Estado defensivo</strong><small>Resumen de los sectores del mapa.</small></div></div>
+            <div class="defense-summary"><div><span>DEFENSA TOTAL</span><strong id="totalDefense">147</strong></div><div><span>SECTOR MÁS DÉBIL</span><strong id="weakestSector">—</strong></div></div>
+            <button class="text-action" id="goSegmentTree">Abrir análisis Segment Tree →</button>
+          </div>
+          
+          <div class="turn-note" id="turnNote">Te quedan 2 puntos de acción.</div>
+        </section>
+
+        <section class="panel-content" id="algorithmsPanel">
+          <div class="panel-intro"><span class="eyebrow">DEMOSTRACIÓN ACADÉMICA</span><h2>Laboratorio algorítmico</h2><p>Trazas generadas por el motor C++17 en cada operación.</p><button class="text-action" id="stopReplay">Detener animación</button></div>
+          <div class="algorithm-tabs">
+            <button class="algorithm-tab active" data-algo="segment">Segment Tree</button>
+            <button class="algorithm-tab" data-algo="tsp">TSP</button>
+            <button class="algorithm-tab" data-algo="hull">Convex Hull</button>
+          </div>
+          <div class="algorithm-view active" id="segmentView">
+            <div class="algorithm-heading"><span class="algo-symbol blue-symbol">Σ</span><div><h3>Árbol de segmentos</h3><p>Consultas de suma y mínimo sobre defensas.</p></div></div>
+            <div class="range-controls"><label>Desde<select id="rangeLeft"></select></label><label>Hasta<select id="rangeRight"></select></label></div>
+            <button class="primary-action" id="queryRangeButton">Consultar rango <b>⌕</b></button>
+            <div class="query-results"><div><span>SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span>MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
+            <button class="secondary-action" id="replayUpdate">Animar última actualización</button>
+            <div class="tree-title"><strong>Estructura del árbol</strong><span>nodos y rangos</span></div>
+            <div class="tree-visual" id="treeVisual"></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Traza de consulta</strong><span id="segmentTraceCount">Sin ejecutar</span></div><ol id="segmentTrace"><li>Ejecuta una consulta para ver los nodos visitados.</li></ol></div>
+            <div class="complexity-note"><strong>Complejidad:</strong> construcción O(N), consulta y actualización O(log N).</div>
+          </div>
+          <div class="algorithm-view" id="tspView">
+            <div class="algorithm-heading"><span class="algo-symbol green-symbol">⌁</span><div><h3>Problema del viajante</h3><p>Held-Karp con programación dinámica.</p></div></div>
+            <p class="algorithm-copy">El depósito es la capital azul. El algoritmo encuentra el ciclo de menor distancia que visita cada base seleccionada una vez.</p>
+            <div class="tsp-result"><span>DISTANCIA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText">Reparte provisiones para calcular una ruta.</small></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Transiciones de programación dinámica</strong><span id="tspTraceCount">—</span></div><ol id="tspTrace"><li>La ruta aparecerá aquí después de ejecutar TSP.</li></ol></div>
+            <button class="secondary-action" id="replayTsp">Animar transiciones DP</button>
+            <button class="text-action" id="backToOperations">← Volver a la partida</button>
+            <div class="complexity-note"><strong>Complejidad:</strong> O(n² · 2ⁿ) en tiempo y O(n · 2ⁿ) en memoria de DP (más la traza de demostración).</div>
+          </div>
+          <div class="algorithm-view" id="hullView">
+            <div class="algorithm-heading"><span class="algo-symbol orange-symbol">⬡</span><div><h3>Convex Hull</h3><p>Envolvente convexa de las bases conquistadas.</p></div></div>
+            <div class="hull-stats"><div><span>VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
+            <div class="hull-explanation" id="hullExplanation">La envolvente se recalcula cuando cambia el control de una base.</div>
+            <div class="trace-box"><div class="trace-heading"><strong>Pasos de Monotonic Chain</strong><span id="hullTraceCount">—</span></div><ol id="hullTrace"><li>Conquista o selecciona una base para observar la envolvente.</li></ol></div>
+            <button class="secondary-action" id="replayHull">Animar construcción de envolvente</button>
+            <button class="secondary-action" id="showHullButton">Mostrar envolventes en el mapa <b>⬡</b></button>
+            <div class="complexity-note"><strong>Complejidad:</strong> O(N log N) por el ordenamiento de puntos.</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer"><span>FRONTIERS · PROYECTO DE ALGORÍTMICA II</span><span>Segment Tree <i>·</i> TSP <i>·</i> Convex Hull</span></footer>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <button class="modal-close" id="closeHelp" aria-label="Cerrar">×</button>
+      <span class="eyebrow">MANUAL DE CAMPO</span><h2 id="helpTitle">Cómo jugar FRONTIERS</h2>
+      <div class="help-steps">
+        <div><b>01</b><p><strong>Elige tu origen azul.</strong><br>Después toca una base roja resaltada. Tú decides exactamente desde dónde y hacia dónde atacar.</p></div>
+        <div><b>02</b><p><strong>Ataca o refuerza.</strong><br>Los soldados avanzan por el mapa. El Dominio Rojo también ataca y refuerza sus posiciones: puede ganar si descuidas Aster.</p></div>
+        <div><b>03</b><p><strong>Reparte provisiones.</strong><br>Elige las bases que recibirán provisiones y compara la ruta económica con la rápida. Cada carretera tiene peajes en billetes.</p></div>
+        <div><b>04</b><p><strong>Estudia los algoritmos.</strong><br>Abre Algoritmos para ver las consultas del Segment Tree, la ruta TSP y la envolvente Convex Hull.</p></div>
+      </div>
+      <div class="help-goal"><strong>Objetivo:</strong> conquista Ironhold, la capital roja ★, antes de que el Dominio Rojo capture Aster, tu capital ★.</div>
+      <button class="primary-action" id="startPlaying">Entendido, comandante</button>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="convoyModal" hidden>
+    <div class="modal-card convoy-modal" role="dialog" aria-modal="true" aria-labelledby="convoyTitle">
+      <button class="modal-close" id="closeConvoy" aria-label="Cerrar">×</button>
+      <span class="eyebrow">PLANIFICACIÓN LOGÍSTICA · TSP</span>
+      <h2 id="convoyTitle">¿A qué bases enviamos provisiones?</h2>
+      <p class="planner-intro">Marca las bases amigas que quieres abastecer. Los peajes aparecen sobre las carreteras del mapa.</p>
+      <div class="planner-destinations" id="convoyDestinations"></div>
+      <div class="planner-wallet" id="plannerWallet">Tu dinero: 💵 46</div>
+      <div class="route-options" id="routeOptions"></div>
+      <div class="planner-footnote">La ruta económica minimiza los billetes (combustible + peajes). La rápida minimiza la distancia. Ambas las calcula TSP en C++17.</div>
+      <button class="primary-action planner-send" id="sendSelectedConvoy" disabled>🚚 Enviar carrito de provisiones</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="game.js"></script>
+</body>
+</html>

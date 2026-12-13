@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1424" />
+  <title>FRONTIERS — Guerra de Conquista</title>
+  <style>
+:root{--bg:#09111e;--panel:#111d2d;--panel2:#152337;--line:#25364a;--text:#edf4fa;--muted:#8da2b7;--blue:#4da3ff;--blue2:#1d6fc6;--red:#ff6c6c;--red2:#bd414b;--green:#57d6a0;--amber:#e7b45e;--shadow:0 18px 50px #02081266}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -30%,#19304a 0,#0a1422 48%,#070d17 100%);color:var(--text);font-family:'Trebuchet MS',Arial,sans-serif;min-height:100vh}.app-shell{max-width:1680px;margin:0 auto;padding:0 26px 18px}.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #26374a}.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:42px;height:42px;border:1px solid #4da3ff77;background:linear-gradient(145deg,#1d5487,#13243a);display:grid;place-items:center;clip-path:polygon(50% 0,94% 23%,94% 77%,50% 100%,6% 77%,6% 23%);font:800 25px 'Arial Narrow',Impact,sans-serif;color:#e9f6ff}.brand-name{font:800 21px 'Arial Narrow',Impact,sans-serif;letter-spacing:2px}.brand-name span{font:600 10px 'Trebuchet MS',Arial,sans-serif;letter-spacing:1.7px;color:#7f9bb5;margin-left:7px}.brand-subtitle{font-size:10px;color:var(--muted);letter-spacing:.5px;margin-top:2px}.top-status{display:flex;align-items:center;gap:12px}.status-pill,.turn-box{height:39px;border:1px solid var(--line);border-radius:8px;background:#101d2c;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:1px;color:#b8c8d7}.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 10px #57d6a0}.turn-box{gap:12px}.turn-box span{font-size:9px;color:var(--muted)}.turn-box strong{font:700 20px 'Arial Narrow',Impact,sans-serif;color:#fff}.icon-button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#132235;color:#c7d7e6;font-weight:700;cursor:pointer}.new-game-button{height:38px;border:1px solid #315d85;border-radius:7px;background:#173d61;color:#dceeff;padding:0 13px;font-weight:700;font-size:11px;cursor:pointer}.main-layout{display:grid;grid-template-columns:minmax(0,1fr) 365px;gap:20px;padding-top:20px}.battle-column{min-width:0}.faction-strip{display:grid;grid-template-columns:1fr 38px 1fr;align-items:center;margin-bottom:13px}.faction-card{height:67px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;padding:0 16px;gap:12px;background:linear-gradient(100deg,#122b43,#101d2c)}.red-card{background:linear-gradient(100deg,#2d1c2a,#1b1a29)}.faction-emblem{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:#1e5689;color:#b9e0ff;font-size:20px}.red-card .faction-emblem{background:#7c303c;color:#ffd0ce}.faction-info{display:flex;flex-direction:column;gap:3px}.faction-info span,.faction-resource span{font-size:9px;letter-spacing:1.2px;color:#a9bfd2;font-weight:700}.faction-info strong{font:700 20px 'Arial Narrow',Impact,sans-serif}.faction-info small{font:500 10px 'Trebuchet MS',Arial,sans-serif;color:var(--muted)}.faction-resource{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:3px}.faction-resource strong{font:700 18px 'Arial Narrow',Impact,sans-serif;color:#e7f4ff}.red-card .faction-resource strong{font-size:11px;color:#ffaaa8;letter-spacing:1px}.versus{text-align:center;font:800 11px 'Arial Narrow',Impact,sans-serif;color:#70869b;letter-spacing:1px}.map-card,.intel-card{border:1px solid var(--line);border-radius:12px;background:linear-gradient(150deg,#122033,#0f1a29);box-shadow:var(--shadow);overflow:hidden}.map-heading{height:70px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}.eyebrow{font-size:9px;letter-spacing:1.6px;color:#829bb2;font-weight:700}.map-heading h1{font:700 23px 'Arial Narrow',Impact,sans-serif;letter-spacing:.3px;margin:2px 0 0}.map-legend{display:flex;gap:15px;color:#a5b7c8;font-size:10px}.map-legend span{display:flex;align-items:center;gap:6px}.legend-dot{width:7px;height:7px;border-radius:50%}.legend-dot.blue{background:var(--blue)}.legend-dot.red{background:var(--red)}.legend-line{width:17px;height:2px;background:#708ba2}.map-wrap{position:relative;border-top:1px solid #24364b;border-bottom:1px solid #24364b;background:#0b1b2b}.map-wrap svg{display:block;width:100%;height:auto;max-height:565px}.landmass{fill:#263e42;stroke:#607d69;stroke-width:3;stroke-linejoin:round}.land-detail{stroke:#7d9a7b;stroke-width:2;stroke-dasharray:5 9;fill:none;opacity:.28}.edge{stroke:#9cb5c7;stroke-width:3;stroke-opacity:.45;stroke-dasharray:7 7;fill:none}.edge.active-route{stroke:#6be0b0;stroke-width:4;stroke-opacity:1;stroke-dasharray:10 7;filter:url(#softGlow)}.hull-blue{fill:#318eea22;stroke:#65b9ff;stroke-width:3;stroke-dasharray:8 5}.hull-red{fill:#ef586622;stroke:#ff7979;stroke-width:3;stroke-dasharray:8 5}.base-node{cursor:pointer;outline:none}.base-node .node-halo{fill:#0b1422;stroke:#5f7c94;stroke-width:2}.base-node.blue .node-core{fill:#2583d7;stroke:#9ad2ff;stroke-width:2}.base-node.red .node-core{fill:#bd414b;stroke:#ffb1aa;stroke-width:2}.base-node .node-center{fill:#eaf5ff}.base-node .node-capital{fill:#f6d58a;font-size:16px;text-anchor:middle}.base-node.selected .node-halo{stroke:#ffcf72;stroke-width:4;filter:url(#softGlow)}.base-node.target .node-halo{stroke:#ff8c69;stroke-width:4;stroke-dasharray:4 3}.base-node:hover .node-halo{stroke:#fff;stroke-width:3}.base-node text.node-label{font:700 13px 'Trebuchet MS',Arial,sans-serif;fill:#f0f6fb;text-anchor:middle;paint-order:stroke;stroke:#0b1725;stroke-width:4px;stroke-linejoin:round}.base-node text.node-defense{font:600 10px 'Trebuchet MS',Arial,sans-serif;fill:#b8c9d7;text-anchor:middle;paint-order:stroke;stroke:#0b1725;stroke-width:3px}.map-compass circle{fill:#142a3b;stroke:#7394a9;stroke-opacity:.5}.map-compass path{fill:#d8e9f5}.map-compass text{fill:#9bb4c8;font:700 9px 'Trebuchet MS',Arial,sans-serif}.map-hint{position:absolute;left:16px;bottom:14px;background:#081522d9;border:1px solid #38536b;border-radius:6px;padding:7px 10px;font-size:10px;color:#c3d4e2;pointer-events:none}.map-footer{height:48px;padding:0 17px;display:flex;align-items:center;justify-content:space-between}.selection-readout{font-size:10px;color:#a9bdcf;display:flex;align-items:center;gap:8px}.readout-dot{width:7px;height:7px;border-radius:50%;background:#657e94}.action-points{display:flex;align-items:center;gap:9px;font-size:9px;color:#91a8bd;letter-spacing:.8px}.action-points strong{font-size:11px;color:#e7f3ff;letter-spacing:0}.ap-dot{display:inline-block;width:8px;height:8px;border:1px solid #58718a;border-radius:50%;margin-right:4px}.ap-dot.active{background:#f2c36c;border-color:#f2c36c;box-shadow:0 0 8px #f2c36c66}.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}.intel-card{min-height:175px;padding:14px 16px}.card-heading{display:flex;align-items:center;justify-content:space-between}.card-heading h2{font:700 17px 'Arial Narrow',Impact,sans-serif;margin:2px 0 0}.log-indicator{font-size:9px;color:var(--green);letter-spacing:1px}.event-log{margin-top:12px;max-height:115px;overflow:auto;display:flex;flex-direction:column;gap:7px}.log-entry{display:flex;gap:9px;font-size:10px;line-height:1.4;color:#aabccd}.log-entry time{color:#6e879f;font-size:9px;min-width:33px}.log-entry b{color:#dce9f4;font-weight:600}.log-entry .log-blue{color:#75bfff}.log-entry .log-red{color:#ff8a8a}.base-type-tag{font-size:9px;letter-spacing:1px;color:#a9c2d8;border:1px solid #344c63;border-radius:4px;padding:4px 6px}.selected-details{margin-top:12px}.empty-selection{font-size:10px;color:#8298ad;padding:12px 0}.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.detail-metric{background:#17263a;border:1px solid #263a50;border-radius:7px;padding:8px}.detail-metric span{display:block;font-size:8px;color:#8ea5ba;letter-spacing:.7px}.detail-metric strong{font:700 18px 'Arial Narrow',Impact,sans-serif;display:block;margin-top:3px}.detail-owner{font-size:10px;color:#b6c8d8;margin-bottom:8px}.control-column{border:1px solid var(--line);border-radius:12px;background:linear-gradient(155deg,#122033,#0d1827);overflow:hidden;box-shadow:var(--shadow);min-height:780px}.tabs{height:54px;display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:0 12px}.tab{background:none;border:0;color:#8098ad;font:700 12px 'Trebuchet MS',Arial,sans-serif;cursor:pointer;position:relative}.tab.active{color:#edf6ff}.tab.active:after{content:"";position:absolute;bottom:-1px;left:15%;right:15%;height:2px;background:#62b4ff;box-shadow:0 0 10px #62b4ff77}.panel-content{display:none;padding:18px 16px 16px}.panel-content.active{display:block}.panel-intro{margin-bottom:15px}.panel-intro h2{font:700 22px 'Arial Narrow',Impact,sans-serif;margin:3px 0 4px}.panel-intro p{font-size:10px;color:#8fa5b9;line-height:1.5;margin:0}.command-block{border:1px solid #2a3e53;border-radius:9px;padding:12px;margin-bottom:10px;background:#142338}.command-title{display:flex;align-items:center;gap:10px;margin-bottom:10px}.command-title>div{display:flex;flex-direction:column;gap:3px}.command-title strong{font-size:11px}.command-title small{font-size:9px;color:#8ea4b8}.command-icon{width:31px;height:31px;border-radius:7px;display:grid;place-items:center;font-size:17px}.attack-icon{background:#542e3b;color:#ff9a91}.reinforce-icon{background:#21483f;color:#83e4b5}.convoy-icon{background:#1e4055;color:#8bd8e7}.shield-icon{background:#493e2c;color:#f3c878}.target-line{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#0e1b2b;border-radius:5px;padding:8px;margin-bottom:8px;font-size:9px;color:#a8bdcf}.target-arrow{color:#e8bf70}.primary-action,.secondary-action{width:100%;height:36px;border-radius:6px;border:1px solid #3279b6;background:linear-gradient(100deg,#1e639b,#245582);color:#f0f8ff;font:700 10px 'Trebuchet MS',Arial,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:0 11px}.primary-action b,.secondary-action b{font-size:16px}.secondary-action{background:#1a3044;border-color:#36536d;color:#d5e8f7}.primary-action:disabled,.secondary-action:disabled{opacity:.4;cursor:not-allowed}.cost-note{font-size:8px;color:#8198ad;margin-top:7px}.convoy-choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}.choice-chip{display:flex;align-items:center;gap:6px;border:1px solid #30465b;border-radius:5px;padding:6px;font-size:9px;color:#b8c9d7;cursor:pointer;background:#0e1c2c}.choice-chip input{accent-color:#62b4ff;margin:0}.defense-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.defense-summary>div{background:#0f1c2c;padding:8px;border-radius:5px}.defense-summary span{display:block;font-size:8px;color:#839ab0;letter-spacing:.7px}.defense-summary strong{display:block;font:700 19px 'Arial Narrow',Impact,sans-serif;margin-top:3px}.text-action{border:0;background:none;color:#79baff;font:600 9px 'Trebuchet MS',Arial,sans-serif;padding:7px 0;cursor:pointer}.end-turn-button{height:43px;width:100%;border:1px solid #a67d3e;background:linear-gradient(100deg,#805d2e,#5b482b);border-radius:7px;color:#fff2d7;font:700 11px 'Trebuchet MS',Arial,sans-serif;padding:0 13px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;margin-top:13px}.end-turn-button span{font-size:17px}.turn-note{text-align:center;font-size:9px;color:#8298ad;margin-top:8px}.algorithm-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:12px 0 15px}.algorithm-tab{border:1px solid #2a3e53;background:#101d2d;color:#8fa6ba;border-radius:5px;padding:8px 4px;font-size:9px;font-weight:700;cursor:pointer}.algorithm-tab.active{border-color:#4b8fc5;color:#dff1ff;background:#17334c}.algorithm-view{display:none}.algorithm-view.active{display:block}.algorithm-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}.algo-symbol{width:37px;height:37px;border-radius:8px;display:grid;place-items:center;font:700 22px 'Arial Narrow',Impact,sans-serif}.blue-symbol{background:#1d4b72;color:#8dcbff}.green-symbol{background:#1d4a42;color:#8de5c0}.orange-symbol{background:#51402b;color:#f0c67c}.algorithm-heading h3{font:700 17px 'Arial Narrow',Impact,sans-serif;margin:0 0 3px}.algorithm-heading p{font-size:9px;color:#8da4b9;margin:0}.range-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.range-controls label{font-size:9px;color:#91a7ba;display:flex;flex-direction:column;gap:5px}.range-controls select{height:32px;background:#0c1928;border:1px solid #344a60;border-radius:5px;color:#dce9f4;padding:0 8px;font:10px 'Trebuchet MS',Arial,sans-serif}.query-results,.hull-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:11px 0}.query-results>div,.hull-stats>div{background:#0e1c2b;border:1px solid #263a4f;border-radius:6px;padding:9px}.query-results span,.hull-stats span,.tsp-result span{display:block;font-size:8px;letter-spacing:.8px;color:#829ab0}.query-results strong,.hull-stats strong{display:block;font:700 22px 'Arial Narrow',Impact,sans-serif;margin-top:3px}.tree-title{display:flex;justify-content:space-between;align-items:center;margin:14px 0 7px;font-size:10px}.tree-title span{font-size:8px;color:#8298ad}.tree-visual{background:#0b1725;border:1px solid #263a4e;border-radius:7px;padding:8px;overflow-x:auto;min-height:94px}.tree-level{display:flex;justify-content:center;gap:5px;margin:4px 0}.tree-node{min-width:38px;border:1px solid #36516a;border-radius:4px;padding:4px 5px;text-align:center;background:#172a3d;color:#d8e8f5;font-size:8px}.tree-node small{display:block;color:#819bb2;font-size:7px}.tree-node.hit{border-color:#f1c16c;background:#4a3b26;color:#fff1cc}.tree-node.partial{border-color:#5da9e8}.trace-box{border:1px solid #293e53;border-radius:7px;padding:9px;margin-top:11px;background:#101d2c}.trace-heading{display:flex;justify-content:space-between;font-size:9px}.trace-heading span{color:#8198ad;font-size:8px}.trace-box ol{padding-left:18px;margin:8px 0 0;max-height:130px;overflow:auto;color:#a8bdce;font-size:9px;line-height:1.6}.trace-box li::marker{color:#67b6ff}.complexity-note{margin-top:10px;border-left:2px solid #5da9e8;padding:7px 9px;background:#14263a;color:#8ea6bb;font-size:8px;line-height:1.5}.complexity-note strong{color:#d4e4f2}.algorithm-copy{font-size:9px;line-height:1.6;color:#9bb0c2}.tsp-result{padding:12px;border:1px solid #285347;background:#102b2b;border-radius:7px;margin:12px 0}.tsp-result strong{display:block;font:700 27px 'Arial Narrow',Impact,sans-serif;color:#91e5c0;margin:3px 0}.tsp-result small{font-size:9px;color:#9bb9b0}.hull-explanation{font-size:9px;color:#9eb2c4;line-height:1.6;background:#0e1c2b;padding:9px;border-radius:6px}.footer{display:flex;justify-content:space-between;padding:16px 3px 0;color:#637b91;font-size:8px;letter-spacing:1px}.footer i{color:#4e9cda;font-style:normal;margin:0 5px}.modal-backdrop{position:fixed;inset:0;background:#030811cc;display:grid;place-items:center;padding:20px;z-index:20}.modal-backdrop[hidden]{display:none}.modal-card{width:min(480px,100%);background:#142337;border:1px solid #3a526b;border-radius:13px;padding:25px;box-shadow:0 25px 90px #000a;position:relative}.modal-close{position:absolute;right:15px;top:12px;border:0;background:none;color:#b7c9d9;font-size:25px;cursor:pointer}.modal-card h2{font:700 26px 'Arial Narrow',Impact,sans-serif;margin:5px 0 17px}.help-steps{display:flex;flex-direction:column;gap:12px}.help-steps>div{display:flex;gap:12px}.help-steps b{font:700 18px 'Arial Narrow',Impact,sans-serif;color:#6bb8f5}.help-steps p{font-size:10px;line-height:1.6;color:#a9bdcf;margin:0}.help-steps strong{color:#edf5fc}.help-goal{margin:17px 0;padding:11px;background:#1d3348;border-left:3px solid #e3b45e;font-size:10px;color:#c6d7e4}.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,20px);background:#e9f3fb;color:#102235;padding:10px 16px;border-radius:7px;font-size:11px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:30;box-shadow:0 8px 30px #0006}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1150px){.main-layout{grid-template-columns:minmax(0,1fr) 330px;gap:13px}.app-shell{padding:0 14px 15px}.map-heading{padding:12px}.map-legend{gap:8px}.control-column{min-height:0}.panel-content{padding:15px 12px}}
+@media(max-width:900px){.main-layout{grid-template-columns:1fr}.control-column{min-height:0}.panel-content{padding:18px}.map-wrap svg{max-height:none}.topbar{height:auto;min-height:72px}.bottom-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.app-shell{padding:0 9px 12px}.topbar{align-items:flex-start;padding:13px 0;gap:8px}.brand-name{font-size:18px}.brand-subtitle{font-size:9px}.top-status{gap:5px}.status-pill{display:none}.turn-box{height:34px;padding:0 7px}.new-game-button{height:34px;padding:0 8px;font-size:9px}.new-game-button span{display:none}.icon-button{width:32px;height:32px}.main-layout{padding-top:12px}.faction-strip{grid-template-columns:1fr 25px 1fr}.faction-card{height:58px;padding:0 8px;gap:7px}.faction-emblem{width:28px;height:28px;font-size:16px}.faction-info span,.faction-resource span{font-size:7px}.faction-info strong{font-size:17px}.faction-info small{font-size:8px}.faction-resource strong{font-size:15px}.map-heading{height:auto;align-items:flex-start;gap:8px;flex-direction:column}.map-heading h1{font-size:21px}.map-legend{font-size:8px}.map-wrap svg{min-height:210px}.map-hint{font-size:8px;left:7px;bottom:7px}.map-footer{padding:0 9px;height:43px}.selection-readout{font-size:8px}.action-points{gap:5px;font-size:7px}.bottom-grid{grid-template-columns:1fr}.intel-card{min-height:145px}.control-column{border-radius:9px}.tabs{height:47px}.panel-content{padding:14px 11px}.panel-intro h2{font-size:20px}.footer{font-size:7px}.footer span:last-child{display:none}}
+
+/* Edición arcade: el mapa tiene prioridad y el laboratorio queda fuera de la partida. */
+[hidden]{display:none!important}
+body{background:#0c1823;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.app-shell{max-width:1700px;padding:0 18px 12px}.topbar{height:60px;min-height:60px}.brand-mark{width:36px;height:36px}.brand-name{font-size:24px}.brand-subtitle{font-size:11px}.top-status{gap:8px}.lab-toggle{border:1px solid #43647a;border-radius:8px;background:#20374a;color:#edf5fc;padding:9px 12px;font-weight:700;cursor:pointer}.lab-toggle[aria-pressed=true]{background:#37658a}
+.main-layout{display:block;padding-top:10px}.main-layout.lab-open{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,410px);align-items:start;gap:12px}.control-column{min-height:0}.control-column .tabs,#operationsPanel{display:none!important}.bottom-grid{display:none}.lab-open .bottom-grid{display:grid}.faction-strip{margin-bottom:9px}.faction-card{height:54px}.faction-info span,.faction-resource span{font-size:10px}.faction-info strong,.faction-resource strong{font-size:23px}.map-heading{height:auto;min-height:44px;padding:8px 15px}.map-heading h1{font:800 18px system-ui;margin:0}.map-legend{font-size:12px}.map-wrap{background:#173b52}.map-wrap svg{width:100%;height:clamp(330px,calc(100dvh - 275px),740px);max-height:none;min-height:0;display:block}.lab-open .map-wrap svg{height:auto;min-height:300px}.map-hint{font:700 13px system-ui;background:#102437e8;left:12px;bottom:10px;padding:8px 12px;max-width:95%}.map-footer{height:35px;padding:0 13px}.selection-readout,.action-points{font-size:12px}.landmass{fill:#547b58;stroke:#a4c286;stroke-width:4}.land-detail{stroke:#85a47c;stroke-width:4;opacity:.4}.edge{stroke:#e0d6ab;stroke-width:5;stroke-opacity:.65;stroke-dasharray:none}.edge.active-route{stroke:#ffe29a;stroke-width:6;stroke-dasharray:10 7;filter:none}.hull-blue{fill:#3598ff35;stroke:#77c8ff;stroke-width:4}.hull-red{fill:#ff5d5d30;stroke:#ff9d91;stroke-width:4}.base-node text.node-label{font:800 17px system-ui;stroke-width:5px}.base-node text.node-defense{font:700 13px system-ui;fill:#fff;stroke:#172631;stroke-width:3px;paint-order:stroke}.base-node .node-core{stroke-width:3}.base-node .node-halo{r:31}.base-node .node-capital{font-size:24px}.base-node.available .node-halo{fill:#ffdb7540;stroke:#ffe395;stroke-width:3;stroke-dasharray:4 4}.base-node:focus-visible{outline:none}.base-node:focus-visible .node-halo{stroke:white;stroke-width:5}.base-node .base-flag{pointer-events:none}.action-dock{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;background:#152b3d;border-top:1px solid #38526a}.action-context{display:flex;flex-direction:column;gap:3px;min-width:0}.action-context strong{font-size:15px}.action-context span{font-size:12px;color:#b5ccdd}.action-buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.action-buttons button{width:auto;min-height:42px;height:auto;margin:0;padding:9px 15px;font:750 14px system-ui;white-space:nowrap;border-radius:8px;justify-content:center}.action-buttons .primary-action{background:#2469ab}.action-buttons #convoyButton{background:#205e50;border-color:#559e7b;color:#eafff0}.action-buttons .end-turn-button{background:#805a2b}.action-buttons button:disabled{opacity:.45;cursor:not-allowed}.battle-message{padding:8px 14px;background:#0e1d2a;font-size:13px;color:#d8e8f1;min-height:33px}.footer{padding-top:8px}.toast{font-size:14px}.panel-content{font-size:13px}.panel-intro p,.algorithm-copy,.algorithm-heading p,.hull-explanation,.trace-box ol,.complexity-note{font-size:12px}.algorithm-tab,.text-action,.primary-action,.secondary-action{font-size:12px}.tree-node{font-size:10px}.tree-node small{font-size:8px}.tree-visual{padding:8px 2px}.tree-level{gap:3px}.tree-node{min-width:30px;padding:4px 2px}.help-steps p,.help-goal{font-size:13px}.map-wrap svg .unit-caption{font:800 14px system-ui;fill:white;paint-order:stroke;stroke:#102131;stroke-width:4px;text-anchor:middle}.map-wrap svg .delivery-label{font:900 18px system-ui;fill:#b8ffb9;stroke:#12331f;stroke-width:4px;paint-order:stroke;text-anchor:middle}
+@media(max-width:960px){.main-layout.lab-open{display:block}.control-column{margin-top:10px}.lab-open .map-wrap svg{height:auto}.action-dock{flex-wrap:wrap}.action-buttons{justify-content:flex-start}.map-wrap svg{height:auto}.lab-open .bottom-grid{display:none}}
+@media(max-width:600px){.app-shell{padding:0 6px 10px}.topbar{flex-wrap:wrap;height:auto;gap:6px;padding:8px 0}.brand-name{font-size:19px}.brand-subtitle{font-size:9px}.top-status{gap:5px}.lab-toggle{padding:6px;font-size:11px}.faction-card{height:49px;padding:0 7px}.faction-info span,.faction-resource span{font-size:8px}.faction-info strong,.faction-resource strong{font-size:18px}.map-heading h1{font-size:16px}.map-heading{flex-direction:row;align-items:center}.map-legend{font-size:10px}.map-hint{position:static;border:0;border-radius:0;font-size:11px}.map-footer{height:auto;min-height:34px;gap:8px}.selection-readout,.action-points{font-size:10px}.action-dock{padding:9px;gap:8px}.action-buttons{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.action-buttons button{font-size:12px;padding:8px 4px;white-space:normal}.action-buttons .primary-action{grid-column:1/-1}.battle-message{font-size:12px}.action-context span{font-size:11px}}
+
+
+/* Mejoras de estrategia: selección explícita, capitales claras y peajes. */
+.base-node.capital .capital-ring{fill:#f7d77b20;stroke:#ffe08a;stroke-width:4;stroke-dasharray:3 3;filter:url(#softGlow)}
+.base-node.capital .node-halo{stroke:#f7d77b;stroke-width:3}
+.base-node.capital .node-core{stroke:#fff0b5;stroke-width:4}
+.base-node .capital-star{fill:#ffe28a;stroke:#6b4b16;stroke-width:1.5;font-size:27px;text-anchor:middle;paint-order:stroke}
+.base-node .capital-tag{font:900 12px system-ui;letter-spacing:1.5px;fill:#fff0ae;text-anchor:middle;paint-order:stroke;stroke:#392b15;stroke-width:4px}
+.base-node.attackable .node-halo{stroke:#ff9a65;stroke-width:5;stroke-dasharray:5 3;filter:url(#softGlow)}
+.base-node.attackable .node-core{stroke:#ffd0a2;stroke-width:4}
+.base-node.attackable{animation:targetPulse 1.4s ease-in-out infinite}
+@keyframes targetPulse{0%,100%{opacity:1}50%{opacity:.78}}
+.toll-marker circle{fill:#f7d77b;stroke:#60491c;stroke-width:2;filter:drop-shadow(0 2px 3px #0009)}
+.toll-marker text{font:900 10px system-ui;fill:#38270a;text-anchor:middle}
+.convoy-modal{width:min(760px,96vw);max-height:min(90vh,900px);overflow:auto;padding:24px}
+.convoy-modal h2{margin-bottom:7px}
+.planner-intro{font-size:13px;line-height:1.5;color:#b6c8d8;margin:0 0 13px}
+.planner-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.destination-choice{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #3a526b;background:#102238;border-radius:8px;cursor:pointer;min-width:0}
+.destination-choice:has(input:checked){border-color:#64c6a0;background:#15352f}
+.destination-choice input{width:17px;height:17px;accent-color:#56c99b;flex:none}
+.destination-choice span{display:flex;flex-direction:column;min-width:0;gap:3px}
+.destination-choice strong{font-size:12px;color:#eef7ff}
+.destination-choice small{font-size:10px;color:#9fb4c7}
+.destination-choice>b{margin-left:auto;color:#80dcb2;font-size:10px;white-space:nowrap}
+.planner-wallet{padding:10px 12px;background:#132e2b;border:1px solid #326a58;border-radius:8px;color:#a9f0c9;font-weight:800;font-size:14px;margin:12px 0}
+.planner-wallet.insufficient{background:#3a2026;border-color:#8d424c;color:#ffb6b6}
+.route-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.route-option{display:flex;flex-direction:column;gap:8px;text-align:left;border:2px solid #344b61;border-radius:10px;background:#102034;color:#eaf3fb;padding:13px;cursor:pointer;font:inherit}
+.route-option.chosen{border-color:#6ad6a8;background:#14312e;box-shadow:0 0 0 2px #6ad6a822}
+.route-option-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.route-option-head>b{font-size:11px;letter-spacing:1px;color:#9dc8e9}
+.route-option-head>strong{font-size:19px;color:#ffe08a;white-space:nowrap}
+.route-option-path{font-size:11px;line-height:1.5;color:#edf6ff;overflow-wrap:anywhere}
+.route-option-meta{font-size:10px;color:#a9c3d4;line-height:1.5}
+.route-option-legs{display:flex;flex-direction:column;gap:3px;border-top:1px solid #344b61;padding-top:7px}
+.route-option-legs span{font-size:9px;color:#9fb4c7}
+.route-option-legs b{color:#ffe08a}
+.route-pick{font-size:10px;font-weight:800;color:#7de0b0;margin-top:auto}
+.planner-footnote{font-size:10px;color:#8fa8bd;line-height:1.5;margin:12px 0}
+.planner-send{height:44px;justify-content:center;font-size:13px}
+.planner-send:disabled{opacity:.4;cursor:not-allowed}
+.planner-empty{grid-column:1/-1;padding:14px;background:#102034;border:1px dashed #456078;border-radius:8px;color:#a8bdce;font-size:12px}
+@media(max-width:650px){.planner-destinations{grid-template-columns:1fr 1fr}.route-options{grid-template-columns:1fr}.convoy-modal{padding:20px 14px}.route-option{padding:11px}}
+
+.edge.blocked-edge{stroke:#a0aebb;stroke-opacity:.18;stroke-dasharray:4 8}
+.toll-marker.blocked circle{fill:#526170;stroke:#273644}
+.toll-marker.blocked text{fill:#e1e9ef}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><span>F</span></div>
+        <div>
+          <div class="brand-name">FRONTIERS</div>
+          <div class="brand-subtitle">Guerra de conquista · C++17 · Sin servidor</div>
+        </div>
+      </div>
+      <div class="top-status">
+        <div class="status-pill"><span class="live-dot"></span><span id="phaseLabel">TU TURNO</span></div>
+        <div class="turn-box"><span>TURNO</span><strong id="turnValue">01</strong></div>
+        <button class="lab-toggle" id="labToggle" aria-pressed="false">⚙ Algoritmos</button>
+        <button class="icon-button" id="helpButton" title="Cómo jugar" aria-label="Cómo jugar">?</button>
+        <button class="new-game-button" id="newGameButton">↻ <span>Nueva partida</span></button>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <section class="battle-column">
+        <div class="faction-strip">
+          <div class="faction-card blue-card">
+            <div class="faction-emblem">✦</div>
+            <div class="faction-info"><span>FEDERACIÓN AZUL</span><strong id="blueTerritory">4 <small>/ 8 bases</small></strong></div>
+            <div class="faction-resource"><span>💵 BILLETES</span><strong id="supplyValue">$ 46</strong></div>
+          </div>
+          <div class="versus">VS</div>
+          <div class="faction-card red-card">
+            <div class="faction-emblem">◆</div>
+            <div class="faction-info"><span>DOMINIO ROJO</span><strong id="redTerritory">4 <small>/ 8 bases</small></strong></div>
+            <div class="faction-resource"><span>💵 PRESUPUESTO</span><strong id="redStatus">$ 32</strong></div>
+          </div>
+        </div>
+
+        <div class="map-card">
+          <div class="map-heading">
+            <div><h1>Conquista IRONHOLD · ★ CAPITAL ROJA</h1></div>
+            <div class="map-legend"><span><i class="legend-dot blue"></i> Azul</span><span><i class="legend-dot red"></i> Rojo</span><span><i class="legend-line"></i> Conexión</span></div>
+          </div>
+          <div class="map-wrap">
+            <svg id="battleMap" viewBox="50 65 900 445" role="img" aria-label="Mapa de bases y territorios de FRONTIERS">
+              <defs>
+                <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#8bb4c9" stroke-opacity=".12" stroke-width="1"/></pattern>
+                <linearGradient id="seaGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10283b"/><stop offset="1" stop-color="#0a1b2b"/></linearGradient>
+                <filter id="softGlow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <rect width="1000" height="560" fill="url(#seaGradient)"/>
+              <rect width="1000" height="560" fill="url(#gridPattern)"/>
+              <g class="sea-lines" fill="none" stroke="#5c8ca5" stroke-opacity=".16" stroke-width="2"><path d="M20 100 C180 65 220 160 390 115 S690 55 980 130"/><path d="M-10 470 C170 420 270 510 450 460 S760 410 1010 475"/><path d="M90 270 C210 245 260 290 380 260"/><path d="M640 300 C760 270 820 330 980 290"/></g>
+              <path class="landmass" d="M82 247 L124 178 L220 115 L337 92 L420 125 L502 105 L588 128 L650 100 L755 132 L853 181 L914 245 L889 319 L930 386 L862 450 L752 472 L672 448 L581 487 L490 449 L390 472 L303 432 L207 450 L126 391 L95 320 Z"/>
+              <path class="land-detail" d="M130 245 C240 190 320 210 400 170 S580 160 650 195 S820 200 870 270"/>
+              <path class="land-detail" d="M145 360 C260 320 330 360 420 330 S600 340 690 365 S820 370 880 335"/>
+              <g id="hullLayer"></g>
+              <g id="edgeLayer"></g>
+              <g id="routeLayer"></g>
+              <g id="baseLayer"></g>
+              <g id="convoyLayer" pointer-events="none"></g>
+              <g id="soldierLayer" pointer-events="none"></g>
+              <g id="traceLayer" pointer-events="none"></g>
+              <g class="map-compass"><circle cx="920" cy="100" r="23"/><path d="M920 82 L926 101 L920 96 L914 101 Z"/><text x="920" y="136" text-anchor="middle">N</text></g>
+            </svg>
+            <div class="map-hint" id="mapHint" aria-live="polite">Selecciona una base azul para comenzar.</div>
+          </div>
+          <div class="map-footer">
+            <div class="selection-readout" id="selectionReadout"><span class="readout-dot"></span> Ninguna base seleccionada</div>
+            <div class="action-points"><span>ACCIONES</span><div id="apDots"><i class="ap-dot active"></i><i class="ap-dot active"></i></div><strong id="apValue">2 / 2</strong></div>
+          </div>
+          <div class="action-dock">
+            <div class="action-context"><strong id="actionTitle">¡Conquista Ironhold!</strong><span id="actionDescription">Primero elige una base azul de origen y después una roja resaltada.</span></div>
+            <div class="action-buttons">
+              <button class="primary-action" id="attackButton" disabled hidden>⚔ Atacar · 7</button>
+              <button class="primary-action" id="reinforceButton" disabled hidden>✚ Reforzar · 6</button>
+              <button class="secondary-action" id="convoyButton">▰ Repartir provisiones</button>
+              <button class="end-turn-button" id="endTurnButton">Siguiente turno →</button>
+            </div>
+          </div>
+          <div class="battle-message" id="battleMessage" role="status">Tu misión: conquista la capital roja ★.</div>
+        </div>
+
+        <div class="bottom-grid">
+          <section class="intel-card">
+            <div class="card-heading"><div><span class="eyebrow">INFORME DE CAMPO</span><h2>Registro de operaciones</h2></div><span class="log-indicator">● EN VIVO</span></div>
+            <div class="event-log" id="eventLog" aria-live="polite"></div>
+          </section>
+          <section class="intel-card selected-card">
+            <div class="card-heading"><div><span class="eyebrow">UNIDAD / INSTALACIÓN</span><h2>Base seleccionada</h2></div><span class="base-type-tag" id="selectedType">—</span></div>
+            <div id="selectedDetails" class="selected-details"><div class="empty-selection">Selecciona una base en el mapa para consultar su información.</div></div>
+          </section>
+        </div>
+      </section>
+
+      <aside class="control-column" id="labColumn" hidden>
+        <div class="tabs" role="tablist" aria-label="Paneles del juego">
+          <button class="tab active" data-tab="operations" role="tab" aria-selected="true">Operaciones</button>
+          <button class="tab" data-tab="algorithms" role="tab" aria-selected="false">Laboratorio</button>
+        </div>
+
+        <section class="panel-content active" id="operationsPanel">
+          <div class="panel-intro"><span class="eyebrow">CENTRO DE MANDO</span><h2>Órdenes del comandante</h2><p>Selecciona una base y ejecuta tus operaciones estratégicas.</p></div>
+          <div class="command-block">
+            <div class="command-title"><span class="command-icon attack-icon">⚔</span><div><strong>Iniciar ataque</strong><small>Conquista una base enemiga adyacente.</small></div></div>
+            <div class="target-line"><span id="attackSource">Origen: —</span><span class="target-arrow">→</span><span id="attackTarget">Objetivo: —</span></div>
+            
+          </div>
+          <div class="command-block">
+            <div class="command-title"><span class="command-icon reinforce-icon">✚</span><div><strong>Reforzar base</strong><small>Aumenta tropas y defensa de una base azul.</small></div></div>
+            
+            <div class="cost-note">Coste: 6 suministros · 1 punto de acción</div>
+          </div>
+          <div class="command-block convoy-block">
+            <div class="command-title"><span class="command-icon convoy-icon">⌁</span><div><strong>Convoy de suministros</strong><small>Elige bases amigas para planificar una ruta óptima.</small></div></div>
+            <div id="convoyChoices" class="convoy-choices" hidden></div>
+            
+            <div class="cost-note">TSP exacto · visita todos los destinos y vuelve al depósito.</div>
+          </div>
+          <div class="command-block compact-block">
+            <div class="command-title"><span class="command-icon shield-icon">◈</span><div><strong>Estado defensivo</strong><small>Resumen de los sectores del mapa.</small></div></div>
+            <div class="defense-summary"><div><span>DEFENSA TOTAL</span><strong id="totalDefense">147</strong></div><div><span>SECTOR MÁS DÉBIL</span><strong id="weakestSector">—</strong></div></div>
+            <button class="text-action" id="goSegmentTree">Abrir análisis Segment Tree →</button>
+          </div>
+          
+          <div class="turn-note" id="turnNote">Te quedan 2 puntos de acción.</div>
+        </section>
+
+        <section class="panel-content" id="algorithmsPanel">
+          <div class="panel-intro"><span class="eyebrow">DEMOSTRACIÓN ACADÉMICA</span><h2>Laboratorio algorítmico</h2><p>Trazas generadas por el motor C++17 en cada operación.</p><button class="text-action" id="stopReplay">Detener animación</button></div>
+          <div class="algorithm-tabs">
+            <button class="algorithm-tab active" data-algo="segment">Segment Tree</button>
+            <button class="algorithm-tab" data-algo="tsp">TSP</button>
+            <button class="algorithm-tab" data-algo="hull">Convex Hull</button>
+          </div>
+          <div class="algorithm-view active" id="segmentView">
+            <div class="algorithm-heading"><span class="algo-symbol blue-symbol">Σ</span><div><h3>Árbol de segmentos</h3><p>Consultas de suma y mínimo sobre defensas.</p></div></div>
+            <div class="range-controls"><label>Desde<select id="rangeLeft"></select></label><label>Hasta<select id="rangeRight"></select></label></div>
+            <button class="primary-action" id="queryRangeButton">Consultar rango <b>⌕</b></button>
+            <div class="query-results"><div><span>SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span>MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
+            <button class="secondary-action" id="replayUpdate">Animar última actualización</button>
+            <div class="tree-title"><strong>Estructura del árbol</strong><span>nodos y rangos</span></div>
+            <div class="tree-visual" id="treeVisual"></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Traza de consulta</strong><span id="segmentTraceCount">Sin ejecutar</span></div><ol id="segmentTrace"><li>Ejecuta una consulta para ver los nodos visitados.</li></ol></div>
+            <div class="complexity-note"><strong>Complejidad:</strong> construcción O(N), consulta y actualización O(log N).</div>
+          </div>
+          <div class="algorithm-view" id="tspView">
+            <div class="algorithm-heading"><span class="algo-symbol green-symbol">⌁</span><div><h3>Problema del viajante</h3><p>Held-Karp con programación dinámica.</p></div></div>
+            <p class="algorithm-copy">El depósito es la capital azul. El algoritmo encuentra el ciclo de menor distancia que visita cada base seleccionada una vez.</p>
+            <div class="tsp-result"><span>DISTANCIA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText">Reparte provisiones para calcular una ruta.</small></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Transiciones de programación dinámica</strong><span id="tspTraceCount">—</span></div><ol id="tspTrace"><li>La ruta aparecerá aquí después de ejecutar TSP.</li></ol></div>
+            <button class="secondary-action" id="replayTsp">Animar transiciones DP</button>
+            <button class="text-action" id="backToOperations">← Volver a la partida</button>
+            <div class="complexity-note"><strong>Complejidad:</strong> O(n² · 2ⁿ) en tiempo y O(n · 2ⁿ) en memoria de DP (más la traza de demostración).</div>
+          </div>
+          <div class="algorithm-view" id="hullView">
+            <div class="algorithm-heading"><span class="algo-symbol orange-symbol">⬡</span><div><h3>Convex Hull</h3><p>Envolvente convexa de las bases conquistadas.</p></div></div>
+            <div class="hull-stats"><div><span>VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
+            <div class="hull-explanation" id="hullExplanation">La envolvente se recalcula cuando cambia el control de una base.</div>
+            <div class="trace-box"><div class="trace-heading"><strong>Pasos de Monotonic Chain</strong><span id="hullTraceCount">—</span></div><ol id="hullTrace"><li>Conquista o selecciona una base para observar la envolvente.</li></ol></div>
+            <button class="secondary-action" id="replayHull">Animar construcción de envolvente</button>
+            <button class="secondary-action" id="showHullButton">Mostrar envolventes en el mapa <b>⬡</b></button>
+            <div class="complexity-note"><strong>Complejidad:</strong> O(N log N) por el ordenamiento de puntos.</div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer"><span>FRONTIERS · PROYECTO DE ALGORÍTMICA II</span><span>Segment Tree <i>·</i> TSP <i>·</i> Convex Hull</span></footer>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <button class="modal-close" id="closeHelp" aria-label="Cerrar">×</button>
+      <span class="eyebrow">MANUAL DE CAMPO</span><h2 id="helpTitle">Cómo jugar FRONTIERS</h2>
+      <div class="help-steps">
+        <div><b>01</b><p><strong>Elige tu origen azul.</strong><br>Después toca una base roja resaltada. Tú decides exactamente desde dónde y hacia dónde atacar.</p></div>
+        <div><b>02</b><p><strong>Ataca o refuerza.</strong><br>Los soldados avanzan por el mapa. El Dominio Rojo también ataca y refuerza sus posiciones: puede ganar si descuidas Aster.</p></div>
+        <div><b>03</b><p><strong>Reparte provisiones.</strong><br>Elige las bases que recibirán provisiones y compara la ruta económica con la rápida. Cada carretera tiene peajes en billetes.</p></div>
+        <div><b>04</b><p><strong>Estudia los algoritmos.</strong><br>Abre Algoritmos para ver las consultas del Segment Tree, la ruta TSP y la envolvente Convex Hull.</p></div>
+      </div>
+      <div class="help-goal"><strong>Objetivo:</strong> conquista Ironhold, la capital roja ★, antes de que el Dominio Rojo capture Aster, tu capital ★.</div>
+      <button class="primary-action" id="startPlaying">Entendido, comandante</button>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="convoyModal" hidden>
+    <div class="modal-card convoy-modal" role="dialog" aria-modal="true" aria-labelledby="convoyTitle">
+      <button class="modal-close" id="closeConvoy" aria-label="Cerrar">×</button>
+      <span class="eyebrow">PLANIFICACIÓN LOGÍSTICA · TSP</span>
+      <h2 id="convoyTitle">¿A qué bases enviamos provisiones?</h2>
+      <p class="planner-intro">Marca las bases amigas que quieres abastecer. Los peajes aparecen sobre las carreteras del mapa.</p>
+      <div class="planner-destinations" id="convoyDestinations"></div>
+      <div class="planner-wallet" id="plannerWallet">Tu dinero: 💵 46</div>
+      <div class="route-options" id="routeOptions"></div>
+      <div class="planner-footnote">La ruta económica minimiza los billetes (combustible + peajes). La rápida minimiza la distancia. Ambas las calcula TSP en C++17.</div>
+      <button class="primary-action planner-send" id="sendSelectedConvoy" disabled>🚚 Enviar carrito de provisiones</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script id="wasm-data" type="application/octet-stream">AGFzbQEAAAABRQtgAXwAYAABf2ABfwF/YAN/f38AYAJ/fwF/YAZ/f39/f38AYAV/f39/fwBgBH9/f38AYAF/AGADf39/AX9gBH9/f38BfwMTEgABAQECAwQFBAYBBwIICQIDCgUDAQAEBggBfwFBgOANCweQAQsGbWVtb3J5AgAPb2J0ZW5lcl9lbnRyYWRhAAEOb2J0ZW5lcl9zYWxpZGEAAhBvYnRlbmVyX2NhbnRpZGFkAAMLaW5pY2lhbGl6YXIABAljb25zdWx0YXIABg9hY3R1YWxpemFyX2Jhc2UACAVub2RvcwAKA3RzcAAMBXRyYW1vAA4LY29udmV4X2h1bGwADwrOURI4AQF/AkBBACgC0IuIgAAiAUH//wBKDQBBACABQQFqNgLQi4iAACABQQN0QdCLgIAAaiAAOQMACwsIAEHQioCAAAsIAEHQi4CAAAsLAEEAKALQi4iAAAuEAgEBf0EAIQECQCAAQXdqQXhJDQBBACAANgLUi4iAAEEAQQAoAtCKgIAANgLgi4iAAEEBIQECQCAAQQFGDQBBAEHQioCAACgCBDYC5IuIgAAgAEECRg0AQQBB0IqAgAAoAgg2AuiLiIAAIABBA0YNAEEAQdCKgIAAKAIMNgLsi4iAACAAQQRGDQBBAEHQioCAACgCEDYC8IuIgAAgAEEFRg0AQQBB0IqAgAAoAhQ2AvSLiIAAIABBBkYNAEEAQdCKgIAAKAIYNgL4i4iAACAAQQdGDQBBAEHQioCAACgCHDYC/IuIgAALQQFBACAAQX9qEIWAgIAAQQBBADYC0IuIgAALIAELvQEBAn8CQAJAIAEgAkcNACABQQJ0QeCLiIAAaigCACIBIQIMAQsgAEEBdCIDIAEgAiABakECbSIEEIWAgIAAIANBAXIiASAEQQFqIAIQhYCAgAAgAEEDdCICQYCMiIAAaigCACIDIAFBAnQiBEGAjIiAAGooAgAiASADIAFIGyEBIARBgI2IgABqKAIAIAJBgI2IgABqKAIAaiECCyAAQQJ0IgBBgI2IgABqIAI2AgAgAEGAjIiAAGogATYCAAuRAQEDfyOAgICAAEEQayICJICAgIAAQQAhAwJAQQAoAtSLiIAAIgQgAUwNACABIABIDQAgAEEASA0AIARFDQBBAEECNgLQi4iAAEEBIQMgAkEIaiAAIAFBAUEAIARBf2oQh4CAgABBACACKAIItzkD0IuAgABB0IuAgAAgAigCDLc5AwgLIAJBEGokgICAgAAgAwusAwEDfyOAgICAAEEQayIGJICAgIAAAkACQAJAIAIgBEgNACAFIAFODQELIAO3EICAgIAAIAS4EICAgIAAIAW3EICAgIAARAAAAAAAAAAAEICAgIAAIANBAnQiBEGAjYiAAGooAgC3EICAgIAAIARBgIyIgABqKAIAtxCAgICAACAAQoCAgIDw/////wA3AgAMAQsgA7cQgICAgAAgBLgQgICAgAAgBbcQgICAgAAgA0ECdCIHQYCMiIAAaiEIIAdBgI2IgABqIQcCQCABIARKDQAgBSACSg0ARAAAAAAAAPA/EICAgIAAIAcoAgC3EICAgIAAIAgoAgC3EICAgIAAIAAgBygCADYCACAAIAgoAgA2AgQMAQtEAAAAAAAAAEAQgICAgAAgBygCALcQgICAgAAgCCgCALcQgICAgAAgBkEIaiABIAIgA0EBdCIDIAQgBSAEakEBdiIIEIeAgIAAIAYgASACIANBAXIgCEEBaiAFEIeAgIAAIAAgBigCACAGKAIIajYCACAAIAYoAgwiBCAGKAIEIgUgBCAFSBs2AgQLIAZBEGokgICAgAALUQECf0EAIQICQCAAQQBIDQBBACECIAFBAEgNAEEAKALUi4iAACIDIABMDQBBAEEANgLQi4iAAEEBIQIgACABQQFBACADQX9qEImAgIAACyACC60DAwJ/A3wBfwJAAkAgAyAERw0AIAJBAnQiBEGAjYiAAGoiBSABNgIAIARBgIyIgABqIgYgATYCACAAQQJ0QeCLiIAAaiABNgIAIAK3EICAgIAAIAO4EICAgIAAIAO3IQdEAAAAAAAACEAhCAwBCyACtyIIEICAgIAAIAO4IgkQgICAgAAgBLciBxCAgICAAEQAAAAAAAAQQBCAgICAACACQQJ0IgZBgI2IgABqIgUoAgC3EICAgIAAIAZBgIyIgABqIgYoAgC3EICAgIAAIAJBAXQhAgJAAkAgBCADakECbSIKIABIDQAgACABIAIgAyAKEImAgIAAIAJBAXIhAwwBCyAAIAEgAkEBciIDIApBAWogBBCJgICAAAsgBSADQQJ0IgNBgI2IgABqKAIAIAJBAnQiAkGAjYiAAGooAgBqNgIAIAYgAkGAjIiAAGooAgAiAiADQYCMiIAAaigCACIDIAIgA0gbNgIAIAgQgICAgAAgCRCAgICAAEQAAAAAAAAUQCEICyAHEICAgIAAIAgQgICAgAAgBSgCALcQgICAgAAgBigCALcQgICAgAALOwECf0EAIQACQEEAKALUi4iAACIBRQ0AQQBBADYC0IuIgABBASEAQQFBACABQX9qQQAQi4CAgAALIAALlgECAXwBfyACtyEEAkADQCAAtxCAgICAACABuBCAgICAACAEEICAgIAAIAO3EICAgIAAIABBAnQiBUGAjYiAAGooAgC3EICAgIAAIAVBgIyIgABqKAIAtxCAgICAACABIAJGDQEgAEEBdCIAIAEgASACakECbSIFIANBAWoiAxCLgICAACAAQQFyIQAgBUEBaiEBDAALCwvdDgQOfwF8An8EfCOAgICAAEEgayIBJICAgIAAQQAhAgJAIABBd2pBeEkNAEHQioCAACgCICIDQQFLDQBBACECIAFBACgC0IqAgAAiBDYCACAEQQdLDQACQCAAQQFGDQAgAUHQioCAACgCBCIENgIEIARBB0sNASAAQQJGDQAgAUHQioCAACgCCCIENgIIIARBB0sNASAAQQNGDQAgAUHQioCAACgCDCIENgIMIARBB0sNASAAQQRGDQAgAUHQioCAACgCECIENgIQIARBB0sNASAAQQVGDQAgAUHQioCAACgCFCIENgIUIARBB0sNASAAQQZGDQAgAUHQioCAACgCGCIENgIYIARBB0sNASAAQQdGDQAgAUHQioCAACgCHCIENgIcIARBB0sNAQsgAxCNgICAAEEBIAB0IQVBACEGA0AgASECIAEgBkECdGooAgBBBnQhBCAAIQMCQAJAA0AgBCACKAIAQQN0akGAjoiAAGorAwBE6oygOVk+GUZmDQEgAkEEaiECIANBf2oiA0UNAgwACwtBACECDAILIAZBAWoiBiAARw0ACyAAQQxxIQYgAEEDcSEHIABBf2ohCEEAIQlBgJKIgAAhCkGAkomAACELA0BBACEEAkAgCEEDSQ0AQQAhBCALIQMgCiECA0AgAkLqmYLNk8vPlMYANwMAIANCfzcDACACQQhqQuqZgs2Ty8+UxgA3AwAgAkEQakLqmYLNk8vPlMYANwMAIAJBGGpC6pmCzZPLz5TGADcDACADQQhqQn83AwAgA0EQaiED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IABBAkgNACAAQX9qIgNBA3EhBkEAIQgCQCAAQX5qQQNJDQAgA0F8cSEJQQAhBUEAIQgDQCABIAVqIgAgAUGAA2ogBWoiAikDADcDACAAQRBqIAJBEGopAwA3AwAgAEEIaiACQQhqKQMANwMAIABBGGogAkEYaikDADcDACAAQSBqIAJBIGopAwA3AwAgAEEoaiACQShqKQMANwMAIABBMGogAkEwaikDADcDACAAQThqIAJBOGopAwA3AwAgAEHAAGogAkHAAGopAwA3AwAgAEHYAGogAkHYAGopAwA3AwAgAEHQAGogAkHQAGopAwA3AwAgAEHIAGogAkHIAGopAwA3AwAgBUHgAGohBSAJIAhBBGoiCEcNAAsLIAZFDQAgAUGAA2ogCEEYbCICaiEAIAEgAmohAgNAIAIgACkDADcDACACQRBqIABBEGopAwA3AwAgAkEIaiAAQQhqKQMANwMAIABBGGohACACQRhqIQIgBkF/aiIGDQALCyAHQQJIDQQgB0F/aiIAQQFxIQggB0ECRw0CQQAhAAwDC0EAQQo2AtCLiIAACyABQRBqIAFBwARqQRBqIgApAwA3AwAgASABKQPIBDcDCCABIAEpA8AENwMAIAAoAgC3EICAgIAARAAAAAAAAAAAEICAgIAARAAAAAAAAAAAEICAgIAAQQEhAwwDC0EAIQVBACAAQX5xayEGIAEgA0EYbGohACABQcABaiECA0AgACACKQMANwMAIABBEGogAkEQaikDADcDACAAQQhqIAJBCGopAwA3AwAgAEEYaiACQRhqKQMANwMAIABBIGogAkEgaikDADcDACAAQShqIAJBKGopAwA3AwAgAEEwaiEAIAJBMGohAiAGIAVBfmoiBUcNAAsgAyAFayEDQQAgBWshAAsgCEUNACABIANBGGxqIgIgAUHAAWogAEEYbGoiACkDADcDACACQRBqIABBEGopAwA3AwAgAkEIaiAAQQhqKQMANwMAIANBAWohAwsgA0EBSA0BC0HQi4CAAEEQaiEFIANBf2ohCEQAAAAAAAAAACEEIAEhAEEAIQIDQCAFIABBEGooAgC3OQMAIAggAkYhBiAEIAArAwAgAUEAIAJBAWoiAiAGG0EYbGoiBisDCKIgBisDACAAQQhqKwMAoqGgIQQgAEEYaiEAIAVBCGohBSADIAJHDQALC0HQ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</script>
+<script>
+'use strict';
+
+// FRONTIERS: juego local con Segment Tree, TSP (Held-Karp) y Convex Hull.
+const BASE_TEMPLATE = [
+  { id:0, key:'aster', name:'Aster', type:'CAPITAL', x:170, y:285, owner:'blue', capital:true, defense:22, troops:20, neighbors:[1,2,3] },
+  { id:1, key:'northwatch', name:'Northwatch', type:'FORTALEZA', x:305, y:150, owner:'blue', capital:false, defense:14, troops:13, neighbors:[0,3] },
+  { id:2, key:'westport', name:'Westport', type:'PUERTO', x:300, y:420, owner:'blue', capital:false, defense:16, troops:14, neighbors:[0,3] },
+  { id:3, key:'stonegate', name:'Stonegate', type:'FRONTERA', x:465, y:285, owner:'blue', capital:false, defense:18, troops:17, neighbors:[0,1,2,4] },
+  { id:4, key:'frosthold', name:'Frosthold', type:'FRONTERA', x:600, y:150, owner:'red', capital:false, defense:16, troops:15, neighbors:[3,5,6,7] },
+  { id:5, key:'eastwatch', name:'Eastwatch', type:'FORTALEZA', x:790, y:150, owner:'red', capital:false, defense:17, troops:14, neighbors:[4,6] },
+  { id:6, key:'ironhold', name:'Ironhold', type:'CAPITAL', x:835, y:300, owner:'red', capital:true, defense:24, troops:21, neighbors:[4,5,7] },
+  { id:7, key:'emberport', name:'Emberport', type:'PUERTO', x:720, y:420, owner:'red', capital:false, defense:15, troops:13, neighbors:[4,6] }
+];
+
+// Peajes de las carreteras del mapa (en billetes). Coinciden con cpp/tsp.cpp.
+const ROAD_TOLLS = [
+  {a:0,b:1,toll:1},{a:0,b:2,toll:2},{a:0,b:3,toll:12},
+  {a:1,b:3,toll:1},{a:2,b:3,toll:2},{a:3,b:4,toll:5},
+  {a:4,b:5,toll:2},{a:4,b:6,toll:5},{a:4,b:7,toll:2},
+  {a:5,b:6,toll:1},{a:6,b:7,toll:2}
+];
+
+// Adaptador WebAssembly: solo convierte entradas y resultados para la interfaz.
+// No hay XMLHttpRequest, fetch, servidor ni algoritmos duplicados en JavaScript.
+// Adaptador: los tres algoritmos se ejecutan en C++17 compilado a WebAssembly.
+// JavaScript solo prepara datos, muestra resultados y anima las acciones.
+let motor;
+function setOwnerFlags(input){
+  for(let i=0;i<8;i++) input[16+i]=bases[i]?.owner==='blue'?1:0;
+  input[16]=1;
+}
+function cpp(command){
+  const [op,...args]=command.split(' '), valores=args.map(Number), m=motor;
+  const input=new Int32Array(m.memory.buffer,m.obtener_entrada(),32);
+  let ok;
+  if(op==='init'||op==='hull'){
+    input.fill(0);input.set(valores.slice(1));
+    ok=m[op==='init'?'inicializar':'convex_hull'](valores[0]);
+  }else if(op==='tsp'){
+    const modo=valores[0],n=valores[1],ids=valores.slice(2);
+    input.fill(0);input.set(ids,0);input[8]=modo;setOwnerFlags(input);
+    ok=m.tsp(n);
+  }else if(op==='leg'){
+    input.fill(0);setOwnerFlags(input);
+    ok=m.tramo(valores[0],valores[1],valores[2]);
+  }else if(op==='query')ok=m.consultar(...valores);
+  else if(op==='update')ok=m.actualizar_base(...valores);
+  else if(op==='nodes')ok=m.nodos();
+  if(ok!==1) throw new Error('Entrada inválida o ruta no disponible en C++: '+command);
+  const v=Array.from(new Float64Array(m.memory.buffer,m.obtener_salida(),m.obtener_cantidad()));
+  const records=(start,width,fn)=>{const r=[];for(let i=start;i+width<=v.length;i+=width)r.push(fn(...v.slice(i,i+width)));return r;};
+  const acciones=['fuera del rango','rango cubierto','dividir segmento','actualizar hoja','descender actualizacion','recalcular ancestro'];
+  const seg=(node,l,r,action,sum,min)=>({node,l,r,action:acciones[action],...(action===0?{}:{sum,min})});
+  const point=id=>{const {x,y,name}=BASE_TEMPLATE[id];return {id,x,y,name};};
+  switch(op){
+    case 'init':return {ok:true,engine:'C++17 / WASM'};
+    case 'query':return {sum:v[0],min:v[1],trace:records(2,6,seg)};
+    case 'update':return {trace:records(0,6,seg)};
+    case 'nodes':return records(0,6,(node,l,r,depth,sum,min)=>({node,l,r,depth,sum,min}));
+    case 'hull':return {area:v[0],hull:v.slice(2,2+v[1]).map(point),trace:records(10,3,(id,accion,turn)=>({point:point(id),action:['agregar_inferior','retirar_inferior','agregar_superior','retirar_superior'][accion],turn}))};
+    case 'tsp':return {score:v[0],route:v.slice(2,2+v[1]),trace:records(11,5,(mask,from,to,cost,improved)=>({mask,from,to,cost,improved:!!improved,action:improved?'mejorar estado':'descartar candidato'}))};
+    case 'leg':return {score:v[0],money:v[1],toll:v[2],distance:v[3],path:v.slice(5,5+v[4]).map(Number)};
+  }
+}
+
+class SegmentTree {
+  constructor(values){cpp('init '+values.length+' '+values.join(' '));this.values=values.slice();}
+  update(pos,value){const r=cpp(`update ${pos} ${value}`);this.values[pos]=value;lastUpdateTrace=r.trace;return r.trace;}
+  query(l,r){return cpp(`query ${l} ${r}`);}
+  visualNodes(){return cpp('nodes');}
+}
+function convexHull(points){return cpp('hull '+points.length+' '+points.map(p=>p.id).join(' '));}
+function solveTSP(points,mode=0){return cpp('tsp '+mode+' '+points.length+' '+points.map(p=>p.id).join(' '));}
+function solveLeg(from,to,mode){return cpp(`leg ${from} ${to} ${mode}`);}
+// Longitud de cada tramo solamente para interpolar el dibujo del convoy.
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+
+let bases=[], tree=null, selectedBaseId=null, sourceId=null, targetId=null, turn=1, supplies=46, enemyMoney=32, actionPoints=2, maxAP=2;
+let lastUpdateTrace=[], replayTimer=null, convoyAnimation=0, motionToken=0, busy=false;
+let selectedConvoy=new Set(), currentTab='operations', currentAlgo='segment', lastTsp=null, lastHull=null, lastSegmentTrace=[], lastQuery=null, routeIds=null, showHulls=true, gameOver=false, logItems=[], routePlans=null, chosenRouteMode=0, convoyPlanning=false;
+const $=id=>document.getElementById(id);
+
+function resetGame() {
+  stopReplay();convoyAnimation++;motionToken++;busy=false;$('convoyLayer').innerHTML='';$('soldierLayer').innerHTML='';lastUpdateTrace=[];$('battleMessage').textContent='Tu misión: conquista la capital roja ★.';
+  $('tspDistance').textContent='—';$('tspRouteText').textContent='Reparte provisiones para calcular una ruta.';$('tspTraceCount').textContent='—';$('tspTrace').innerHTML='<li>Envía un convoy para obtener la traza.</li>';
+  $('rangeSum').textContent='—';$('rangeMin').textContent='—';$('segmentTraceCount').textContent='Sin ejecutar';$('segmentTrace').innerHTML='<li>Ejecuta una consulta.</li>';
+  bases=BASE_TEMPLATE.map(b=>({...b})); tree=new SegmentTree(bases.map(b=>b.defense)); selectedBaseId=null;sourceId=null;targetId=null;turn=1;supplies=46;enemyMoney=32;actionPoints=2;lastTsp=null;lastSegmentTrace=[];lastQuery=null;routeIds=null;showHulls=true;gameOver=false;logItems=[];routePlans=null;chosenRouteMode=0;convoyPlanning=false;
+  selectedConvoy=new Set([3]);$('convoyModal').hidden=true;
+  addLog('Sistema','La Federación Azul inicia operaciones desde Aster.');
+  addLog('Inteligencia','Ironhold es la capital roja. El enemigo atacará y reforzará sus fronteras cada turno.');
+  initRangeSelects();renderAll();
+}
+function addLog(kind,message) { const time=`T${String(turn).padStart(2,'0')}`; logItems.unshift({time,kind,message}); logItems=logItems.slice(0,18); renderLog(); }
+function renderLog() {
+  $('eventLog').innerHTML=logItems.map(e=>`<div class="log-entry"><time>${e.time}</time><span><b class="${e.kind==='Azul'?'log-blue':e.kind==='Rojo'?'log-red':''}">${escapeHtml(e.kind)}</b> ${escapeHtml(e.message)}</span></div>`).join('');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function ownerBases(owner){return bases.filter(b=>b.owner===owner);}
+function hullFor(owner){return convexHull(ownerBases(owner));}
+function hullPath(hull){if(hull.length<3)return '';return `M ${hull.map(p=>`${p.x},${p.y}`).join(' L ')} Z`;}
+function syncTree(){bases.forEach((b,i)=>{if(tree.values[i]!==b.defense)tree.update(i,b.defense);});}
+function renderAll(){stopReplay();syncTree();renderMap();renderTop();renderSelected();renderConvoyChoices();renderTree();renderDefenseSummary();renderLog();renderControls();renderHullPanel();if(lastTsp)renderTspPanel();}
+function renderTop(){ $('turnValue').textContent=String(turn).padStart(2,'0');$('supplyValue').textContent=`$ ${supplies}`;$('blueTerritory').innerHTML=`${ownerBases('blue').length} <small>/ 8 bases</small>`;$('redTerritory').innerHTML=`${ownerBases('red').length} <small>/ 8 bases</small>`;$('redStatus').textContent=gameOver?(ownerBases('red').length===0?'DERROTADO':`$ ${enemyMoney}`):`$ ${enemyMoney}`;$('apValue').textContent=`${actionPoints} / ${maxAP}`;$('apDots').innerHTML=Array.from({length:maxAP},(_,i)=>`<i class="ap-dot ${i<actionPoints?'active':''}"></i>`).join('');$('phaseLabel').textContent=gameOver?'PARTIDA FINALIZADA':'TU TURNO';$('turnNote').textContent=gameOver?'La partida ha terminado. Inicia una nueva para volver a jugar.':`Te quedan ${actionPoints} puntos de acción.`;}
+function renderMap(){
+  const blueHull=hullFor('blue'),redHull=hullFor('red');lastHull={blue:blueHull,red:redHull};
+  $('hullLayer').innerHTML=showHulls?`${blueHull.hull.length>=3?`<path class="hull-blue" d="${hullPath(blueHull.hull)}"/>`:''}${redHull.hull.length>=3?`<path class="hull-red" d="${hullPath(redHull.hull)}"/>`:''}`:'';
+  const edgeHtml=[];
+  for(const road of ROAD_TOLLS){
+    const a=bases[road.a],b=bases[road.b];
+    const openRoad=a.owner==='blue'&&b.owner==='blue';
+    edgeHtml.push(`<path class="edge ${openRoad?'':'blocked-edge'}" d="M ${a.x} ${a.y} L ${b.x} ${b.y}"/>`);
+    if(convoyPlanning||routeIds){
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+      const mx=(a.x+b.x)/2-dy/len*13,my=(a.y+b.y)/2+dx/len*13;
+      edgeHtml.push(`<g class="toll-marker ${openRoad?'':'blocked'}" transform="translate(${mx} ${my})"><circle r="13"/><text y="4">${openRoad?'$'+road.toll:'×'}</text></g>`);
+    }
+  }
+  $('edgeLayer').innerHTML=edgeHtml.join('');
+  if(routeIds&&routeIds.length>1){const pts=routeIds.map(id=>bases[id]);$('routeLayer').innerHTML=`<polyline class="edge active-route" points="${pts.map(p=>`${p.x},${p.y}`).join(' ')}"/>`;}else $('routeLayer').innerHTML='';
+  $('baseLayer').innerHTML=bases.map(b=>{
+    const attackable=b.owner==='red'&&sourceId!==null&&bases[sourceId].owner==='blue'&&bases[sourceId].neighbors.includes(b.id);
+    const cls=['base-node',b.owner,b.capital?'capital':'',b.id===selectedBaseId?'selected':'',b.id===targetId?'target':'',attackable?'attackable':''].filter(Boolean).join(' ');
+    const cap=b.capital?`<circle class="capital-ring" r="39"/><text class="capital-star" x="0" y="8">★</text><text class="capital-tag" x="0" y="-49">CAPITAL</text>`:'<path d="M-11 9V-8H-6V-2H-2V-8H3V-2H7V-8H11V9Z" fill="#f5e4bd" stroke="#1a3545" stroke-width="1.5"/><rect x="-3" y="2" width="6" height="7" fill="#26394a"/>';
+    return `<g class="${cls}" data-base="${b.id}" transform="translate(${b.x} ${b.y})" tabindex="0" role="button" aria-label="${b.name}${b.capital?', CAPITAL':''}, ${b.owner==='blue'?'Azul':'Rojo'}, defensa ${b.defense}"><circle class="node-halo" r="32"/><circle class="node-core" r="23"/>${cap}<text class="node-label" x="0" y="48">${b.name}</text><text class="node-defense" x="0" y="65">🛡 ${b.defense} · ⚔ ${b.troops}</text></g>`;
+  }).join('');
+  document.querySelectorAll('[data-base]').forEach(el=>{el.addEventListener('click',()=>onBaseClick(Number(el.dataset.base)));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onBaseClick(Number(el.dataset.base));}});});
+  $('mapHint').textContent=gameOver?(ownerBases('blue').some(b=>b.key==='ironhold')?'¡Victoria azul!':'La capital azul cayó.'):(targetId!==null?`Objetivo elegido: ${bases[targetId].name}. Pulsa ATACAR para enviar tus soldados.`:sourceId!==null?`Origen: ${bases[sourceId].name}. Ahora elige una base roja resaltada. ★ = capital.`:'Primero elige una base azul como origen; después elige una roja resaltada. ★ = capital.');
+}
+
+function onBaseClick(id){
+  if(gameOver||busy||convoyPlanning)return;
+  stopReplay();const b=bases[id];
+  if(b.owner==='blue'){
+    selectedBaseId=id;sourceId=id;targetId=null;
+    $('selectionReadout').innerHTML=`<span class="readout-dot" style="background:#4da3ff"></span> ORIGEN: ${b.name} · elige una base roja resaltada`;
+    message(`Origen seleccionado: ${b.name}. Ahora elige el objetivo rojo que quieres atacar.`);
+  }else{
+    selectedBaseId=id;
+    if(sourceId===null){targetId=null;showToast('Primero selecciona una base azul de origen.');message('Elige primero tu base azul de origen y después el objetivo rojo.');}
+    else if(!bases[sourceId].neighbors.includes(id)){targetId=null;showToast(`${b.name} no está conectada directamente con ${bases[sourceId].name}.`);message(`No hay conexión directa entre ${bases[sourceId].name} y ${b.name}. Elige una base roja resaltada.`);}
+    else{targetId=id;$('selectionReadout').textContent=`ATAQUE: ${bases[sourceId].name} → ${b.name}`;message(`Objetivo confirmado: ${b.name}. Comprueba sus defensas y pulsa ATACAR.`);}
+  }
+  renderMap();renderSelected();renderControls();
+}
+function renderSelected(){
+  const b=selectedBaseId===null?null:bases[selectedBaseId];
+  if(!b){$('attackSource').textContent='Origen: —';$('attackTarget').textContent='Objetivo: —';$('selectionReadout').textContent='Elige una base azul de origen';$('selectedType').textContent='—';$('selectedDetails').innerHTML='<div class="empty-selection">Selecciona una base del mapa para consultar sus datos.</div>';return;}
+  $('selectedType').textContent=b.capital?'★ CAPITAL':b.type;
+  $('selectedDetails').innerHTML=`<div class="detail-owner"><span style="color:${b.owner==='blue'?'#78bdff':'#ff8b8b'}">●</span> ${b.owner==='blue'?'Control azul':'Control rojo'} · ${b.capital?'★ CAPITAL NACIONAL':'Instalación estratégica'}</div><div class="detail-grid"><div class="detail-metric"><span>DEFENSA</span><strong>${b.defense}</strong></div><div class="detail-metric"><span>TROPAS</span><strong>${b.troops}</strong></div><div class="detail-metric"><span>COORDENADAS</span><strong>${b.x},${b.y}</strong></div></div>`;
+  $('attackSource').textContent=`Origen: ${sourceId===null?'—':bases[sourceId].name}`;$('attackTarget').textContent=`Objetivo: ${targetId===null?'—':bases[targetId].name}`;
+}
+function renderControls(){
+  const valid=sourceId!==null&&targetId!==null&&bases[sourceId].owner==='blue'&&bases[targetId].owner==='red'&&bases[sourceId].neighbors.includes(targetId);
+  const friendly=selectedBaseId!==null&&bases[selectedBaseId].owner==='blue';const locked=busy||gameOver||actionPoints<=0;
+  $('attackButton').hidden=!valid;$('attackButton').disabled=!valid||locked||supplies<8;$('attackButton').textContent=valid?`⚔ Atacar ${bases[targetId].name} · 💵8`:'⚔ Atacar';
+  $('reinforceButton').hidden=!friendly||valid;$('reinforceButton').disabled=!friendly||locked||supplies<7;$('reinforceButton').textContent='✚ Reforzar · 💵7';
+  $('convoyButton').disabled=locked||ownerBases('blue').length<2;$('endTurnButton').disabled=busy||gameOver;
+  const destinations=ownerBases('blue').filter(b=>b.id!==0);$('convoyButton').textContent=`🚚 Planificar reparto (${destinations.length})`;
+  $('actionTitle').textContent=gameOver?'Partida finalizada':busy?'Operación en curso…':valid?`Objetivo: ${bases[targetId].name}`:friendly?`Origen: ${bases[selectedBaseId].name}`:'Elige origen y objetivo';
+  $('actionDescription').textContent=gameOver?'Pulsa Nueva partida para volver a jugar.':busy?'Observa las unidades en el mapa.':actionPoints===0?'Sin acciones. Pulsa Siguiente turno.':valid?`Desde ${bases[sourceId].name} · 💵8 billetes · 1 acción`:friendly?'Ahora selecciona una base roja resaltada para atacar. También puedes reforzar esta base.':'Primero selecciona una base azul y luego el objetivo rojo.';
+}
+
+function message(text){$('battleMessage').textContent=text;}
+function setBusy(value){busy=value;renderControls();}
+function updateBaseDefense(b,value){b.defense=Math.max(1,Math.round(value));tree.update(b.id,b.defense);}
+function attack(){
+  if(busy||gameOver||actionPoints<=0||supplies<8||sourceId===null||targetId===null)return;
+  stopReplay();convoyAnimation++;$('convoyLayer').innerHTML='';const s=bases[sourceId],t=bases[targetId];
+  if(s.owner!=='blue'||t.owner!=='red'||!s.neighbors.includes(t.id))return;
+  const power=s.troops+9,required=t.defense+Math.ceil(t.troops*.30)+2;
+  supplies-=8;actionPoints--;setBusy(true);renderTop();message(`Tus soldados salen de ${s.name} rumbo a ${t.name}…`);
+  animateSoldiers(s,t,'blue',()=>{
+    if(power>=required){
+      t.owner='blue';t.troops=Math.max(8,power-required+8);updateBaseDefense(t,Math.max(8,Math.round(t.defense*.65)+3));s.troops=Math.max(4,s.troops-4);
+      addLog('Azul',`¡${t.name} conquistada! Convex Hull actualiza la frontera.`);selectedBaseId=t.id;sourceId=t.id;targetId=null;message(`¡${t.name} conquistada! Ahora puedes usarla como nuevo origen.`);
+    }else{
+      const damage=Math.max(5,Math.floor(power*.27));updateBaseDefense(t,t.defense-damage);s.troops=Math.max(4,s.troops-2);
+      addLog('Azul',`Ataque contra ${t.name}: -${damage} defensa. El objetivo sigue bajo control rojo.`);selectedBaseId=t.id;message(`${t.name} resistió. Perdió ${damage} de defensa; puedes volver a atacar desde ${s.name}.`);
+    }
+    setBusy(false);afterPlayerAction();if(ownerBases('blue').some(b=>b.key==='ironhold'))finishGame(true);
+  });
+}
+function reinforce(){if(busy||gameOver||selectedBaseId===null||actionPoints<=0||supplies<7)return;stopReplay();const b=bases[selectedBaseId];if(b.owner!=='blue')return;supplies-=7;actionPoints--;b.troops=Math.min(48,b.troops+8);updateBaseDefense(b,b.defense+7);addLog('Azul',`${b.name} recibe refuerzos: +8 tropas y +7 defensa.`);message(`${b.name} reforzada: +8 tropas y +7 defensa.`);afterPlayerAction();}
+
+function renderConvoyChoices(){
+  const owned=ownerBases('blue').filter(b=>b.id!==0);
+  for(const id of selectedConvoy)if(!owned.some(b=>b.id===id))selectedConvoy.delete(id);
+  $('convoyDestinations').innerHTML=owned.map(b=>`<label class="destination-choice"><input type="checkbox" data-convoy="${b.id}" ${selectedConvoy.has(b.id)?'checked':''}/><span><strong>${b.name}</strong><small>${b.capital?'Capital':'Base'} · ${b.troops} tropas</small></span><b>+4 ⚔</b></label>`).join('')||'<p class="planner-empty">Conquista otra base para habilitar destinos.</p>';
+  document.querySelectorAll('[data-convoy]').forEach(input=>input.addEventListener('change',e=>{const id=Number(e.target.dataset.convoy);if(e.target.checked)selectedConvoy.add(id);else selectedConvoy.delete(id);calculateRoutePlans();}));
+}
+function makeRoutePlan(destinations,mode){
+  const points=[bases[0],...destinations.map(id=>bases[id])];
+  const result=solveTSP(points,mode);
+  const order=result.route.map(pos=>points[pos].id);
+  const legs=[];let route=[];
+  let totalMoney=0,totalToll=0,totalDistance=0;
+  for(let i=0;i<order.length-1;i++){
+    const leg=solveLeg(order[i],order[i+1],mode);
+    legs.push({from:order[i],to:order[i+1],...leg});
+    totalMoney+=leg.money;totalToll+=leg.toll;totalDistance+=leg.distance;
+    route=route.concat(route.length?leg.path.slice(1):leg.path);
+  }
+  return {mode,score:result.score,trace:result.trace,routeOrder:order,routeIds:route,destinationIds:destinations.slice(),legs,moneyCost:Math.round(totalMoney),tollCost:Math.round(totalToll),fuelCost:Math.round(totalMoney-totalToll),distance:totalDistance};
+}
+function calculateRoutePlans(){
+  const destinations=[...selectedConvoy].filter(id=>bases[id]&&bases[id].owner==='blue').sort((a,b)=>a-b);
+  if(!destinations.length){routePlans=null;$('routeOptions').innerHTML='<div class="planner-empty">Selecciona al menos una base amiga para repartir provisiones.</div>';$('sendSelectedConvoy').disabled=true;return;}
+  try{
+    routePlans={economy:makeRoutePlan(destinations,0),fast:makeRoutePlan(destinations,1)};
+    renderRouteOptions();
+  }catch(e){routePlans=null;$('routeOptions').innerHTML=`<div class="planner-empty">No existe una ruta terrestre disponible: ${escapeHtml(e.message)}</div>`;$('sendSelectedConvoy').disabled=true;}
+}
+function renderRouteOptions(){
+  if(!routePlans)return;
+  const options=[routePlans.economy,routePlans.fast];
+  $('routeOptions').innerHTML=options.map(plan=>{
+    const active=chosenRouteMode===plan.mode;
+    const label=plan.mode===0?'MÁS ECONÓMICA':'MÁS RÁPIDA';
+    const route=plan.routeIds.map(id=>bases[id].name).join(' → ');
+    const legs=plan.legs.map(l=>`<span>${bases[l.from].name} → ${bases[l.to].name}: <b>💵${l.money}</b> (peaje ${l.toll})</span>`).join('');
+    return `<button type="button" class="route-option ${active?'chosen':''}" data-route-mode="${plan.mode}"><span class="route-option-head"><b>${label}</b><strong>💵 ${plan.moneyCost}</strong></span><span class="route-option-path">${route}</span><span class="route-option-meta">🛣 Peajes $${plan.tollCost} · ⛽ Combustible $${plan.fuelCost} · ${Math.round(plan.distance)} km</span><span class="route-option-legs">${legs}</span><span class="route-pick">${active?'✓ Ruta seleccionada':'Elegir esta ruta'}</span></button>`;
+  }).join('');
+  document.querySelectorAll('[data-route-mode]').forEach(btn=>btn.addEventListener('click',()=>{chosenRouteMode=Number(btn.dataset.routeMode);renderRouteOptions();renderMap();}));
+  const plan=routePlans[chosenRouteMode===0?'economy':'fast'];
+  $('sendSelectedConvoy').disabled=!plan||supplies<plan.moneyCost||actionPoints<=0||busy;
+  $('plannerWallet').textContent=`Tu dinero: 💵 ${supplies} · Coste: 💵 ${plan.moneyCost}`;
+  $('plannerWallet').classList.toggle('insufficient',supplies<plan.moneyCost);
+}
+function openConvoyPlanner(){
+  if(busy||gameOver||actionPoints<=0||ownerBases('blue').length<2)return;
+  stopReplay();convoyPlanning=true;routeIds=null;const owned=new Set(ownerBases('blue').filter(b=>b.id!==0).map(b=>b.id));selectedConvoy=new Set([...selectedConvoy].filter(id=>owned.has(id)));if(!selectedConvoy.size)selectedConvoy.add(owned.has(3)?3:[...owned][0]);chosenRouteMode=0;
+  renderConvoyChoices();$('convoyModal').hidden=false;renderMap();calculateRoutePlans();
+}
+function closeConvoyPlanner(){convoyPlanning=false;$('convoyModal').hidden=true;renderMap();}
+function sendConvoy(){
+  if(busy||gameOver||actionPoints<=0||!routePlans)return;
+  const plan=routePlans[chosenRouteMode===0?'economy':'fast'];
+  if(!plan||!plan.destinationIds.length)return;
+  if(supplies<plan.moneyCost){showToast(`Necesitas 💵 ${plan.moneyCost}; tienes ${supplies}.`);return;}
+  stopReplay();supplies-=plan.moneyCost;actionPoints--;lastTsp={...plan,distance:plan.distance};routeIds=plan.routeIds.slice();
+  const destinations=new Set(plan.destinationIds),delivered=new Set();closeConvoyPlanner();setBusy(true);renderTop();renderTspPanel();renderMap();
+  message(`Carrito en camino por la ruta ${plan.mode===0?'económica':'rápida'}: 💵 ${plan.moneyCost} (${plan.tollCost} en peajes).`);
+  animateConvoy(plan.routeIds,id=>{
+    if(!destinations.has(id)||delivered.has(id))return;
+    delivered.add(id);const b=bases[id];b.troops=Math.min(45,b.troops+4);updateBaseDefense(b,b.defense+3);renderMap();renderTop();
+    message(`${b.name} recibió provisiones: +4 tropas y +3 defensa.`);
+  },()=>{addLog('Azul',`Convoy completado: ${delivered.size} entregas · ${plan.mode===0?'ruta económica':'ruta rápida'} · 💵 ${plan.moneyCost}.`);setBusy(false);afterPlayerAction();message(`¡Reparto completado! Se gastaron 💵 ${plan.moneyCost}, incluidos 💵 ${plan.tollCost} de peajes.`);});
+}
+
+// Animación visual: los cálculos TSP y las actualizaciones de defensa siguen en C++.
+function truckSvg(x,y,dir,label){return `<g transform="translate(${x} ${y})"><ellipse cy="17" rx="29" ry="8" fill="#15241d" opacity=".42"/><g transform="scale(${dir*1.18} 1.18)"><rect x="-26" y="-15" width="33" height="27" rx="4" fill="#cfab5e" stroke="#493923" stroke-width="3"/><path d="M-22 -11H3M-22 -3H3M-13 -14V10" stroke="#8e6738" stroke-width="2"/><path d="M7 -12H18L28 0V12H7Z" fill="#65bd79" stroke="#224b36" stroke-width="3"/><path d="M12 -8H17L23 -1H12Z" fill="#d6f6ff"/><circle cx="-15" cy="13" r="7" fill="#18232c" stroke="#d6dfd1" stroke-width="2"/><circle cx="18" cy="13" r="7" fill="#18232c" stroke="#d6dfd1" stroke-width="2"/><path d="M-15 -10V6M-23 -2H-7" stroke="#fff4cf" stroke-width="3"/></g><text class="unit-caption" y="-25">${label}</text></g>`;}
+function animateConvoy(route,onDelivery=()=>{},onDone=()=>{}){const animation=++convoyAnimation;const layer=$('convoyLayer');if(route.length<2){onDone();return;}const pts=route.map(id=>bases[id]);let i=0,start=null;const travel=()=>Math.max(420,Math.min(950,distance(pts[i],pts[i+1])*2.2));function frame(now){if(animation!==convoyAnimation)return;if(start===null)start=now;const a=pts[i],b=pts[i+1],elapsed=now-start,d=travel(),t=Math.min(1,elapsed/d);const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;layer.innerHTML=truckSvg(x,y,b.x>=a.x?1:-1,'PROVISIONES');if(t===1){if(elapsed<d+240){layer.innerHTML+=`<text class="delivery-label" x="${b.x}" y="${b.y-52}">${i===route.length-2?'REGRESO':'ENTREGA ✓'}</text>`;}else{onDelivery(route[i+1]);i++;if(i===route.length-1){layer.innerHTML='';onDone();return;}start=now;}}requestAnimationFrame(frame);}requestAnimationFrame(frame);}
+function soldierSvg(x,y,color,dir,phase){const uniform=color==='blue'?'#4aabff':'#f16e66',dark=color==='blue'?'#194b85':'#8b3034';return `<g transform="translate(${x} ${y}) scale(${dir*1.12} 1.12)"><ellipse cy="15" rx="9" ry="3" fill="#17271d" opacity=".5"/><path d="M-3 5L${-5+phase} 14M3 5L${5-phase} 14" stroke="${dark}" stroke-width="5" stroke-linecap="round"/><rect x="-7" y="-7" width="14" height="15" rx="4" fill="${uniform}" stroke="#172b3d" stroke-width="2"/><circle cy="-12" r="6" fill="#edcaa0" stroke="#172b3d" stroke-width="1.5"/><path d="M-8 -12Q-8 -23 0 -23Q8 -23 8 -12Z" fill="${dark}" stroke="#172b3d" stroke-width="1.5"/><path d="M2 -3L12 1" stroke="#edcaa0" stroke-width="4" stroke-linecap="round"/><path d="M7 -3H18" stroke="#263340" stroke-width="4" stroke-linecap="round"/></g>`;}
+function animateSoldiers(a,b,color,done){const token=++motionToken,layer=$('soldierLayer'),dir=b.x>=a.x?1:-1;let start=null;function frame(now){if(token!==motionToken)return;if(start===null)start=now;const elapsed=now-start,t=Math.min(1,elapsed/1050),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;let markup='';for(let k=0;k<5;k++){const dx=(k%3-1)*24,dy=(Math.floor(k/3)-.5)*31;markup+=soldierSvg(x+dx,y+dy,color,dir,Math.sin(elapsed/70+k)*4);}if(t===1){const q=Math.min(1,(elapsed-1050)/650);markup+=`<g transform="translate(${b.x} ${b.y})"><circle r="${18+35*q}" fill="none" stroke="#ffe197" stroke-width="${5*(1-q)+1}" opacity="${1-q*.6}"/><path d="M0 -22L5 -7L20 -13L12 0L24 8L8 10L0 24L-6 9L-23 14L-13 0L-22 -12L-7 -8Z" fill="#ffe197" opacity="${1-q}"/></g>`;}layer.innerHTML=markup;if(elapsed<1700)requestAnimationFrame(frame);else{layer.innerHTML='';done();}}requestAnimationFrame(frame);}
+function afterPlayerAction(){renderAll();if(actionPoints===0){$('turnNote').textContent='Sin puntos de acción. Finaliza tu turno para continuar.';} }
+function chooseEnemyAttack(){
+  let candidates=[];
+  for(const source of ownerBases('red'))for(const id of source.neighbors){
+    const target=bases[id];if(target.owner!=='blue')continue;
+    const power=source.troops+5+Math.floor(turn/4);
+    const required=target.defense+Math.ceil(target.troops*.35)+5;
+    const urgency=target.capital?18:0;
+    candidates.push({source,target,power,required,score:(power-required)+urgency});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates[0]||null;
+}
+function reinforceEnemyFront(){
+  const fronts=ownerBases('red').filter(r=>r.neighbors.some(id=>bases[id].owner==='blue'));
+  const target=(fronts.length?fronts:ownerBases('red')).sort((a,b)=>{
+    const aNear=a.neighbors.some(id=>bases[id].capital&&bases[id].owner==='blue')?1:0;
+    const bNear=b.neighbors.some(id=>bases[id].capital&&bases[id].owner==='blue')?1:0;
+    return bNear-aNear||a.troops-b.troops;
+  })[0];
+  if(!target||enemyMoney<6)return;
+  enemyMoney-=6;target.troops=Math.min(48,target.troops+5);updateBaseDefense(target,target.defense+2);
+  addLog('Rojo',`El Dominio Rojo refuerza ${target.name}: +5 tropas y +2 defensa.`);
+}
+function enemyTurn(done){
+  if(gameOver){done();return;}
+  $('phaseLabel').textContent='TURNO ROJO';enemyMoney=Math.min(90,enemyMoney+14);
+  const choice=chooseEnemyAttack();
+  if(choice&&enemyMoney>=8){
+    const {source,target,power,required}=choice;enemyMoney-=8;
+    message(`¡Alerta! Tropas rojas de ${source.name} avanzan hacia ${target.name}.`);
+    animateSoldiers(source,target,'red',()=>{
+      if(power>=required){
+        target.owner='red';target.troops=Math.max(8,power-required+9);updateBaseDefense(target,Math.max(8,Math.round(target.defense*.7)+3));source.troops=Math.max(5,source.troops-2);
+        addLog('Rojo',`¡${target.name} conquistada! El frente rojo avanza.`);
+        if(target.key==='aster'){setBusy(false);finishGame(false);done();return;}
+      }else{
+        const damage=Math.max(4,Math.floor(power*.22));updateBaseDefense(target,target.defense-damage);source.troops=Math.max(5,source.troops-1);
+        addLog('Rojo',`Ataque enemigo contra ${target.name}: -${damage} defensa.`);
+      }
+      reinforceEnemyFront();
+      message(`Turno rojo: ${target.name} ${target.owner==='red'?'cayó':'resistió el ataque'}. El enemigo ha reforzado su frente.`);
+      done();
+    });
+  }else{reinforceEnemyFront();done();}
+}
+
+function endTurn(){
+  if(busy||gameOver||convoyPlanning)return;
+  stopReplay();convoyAnimation++;$('convoyLayer').innerHTML='';setBusy(true);
+  enemyTurn(()=>{
+    setBusy(false);
+    if(gameOver){renderAll();return;}
+    turn++;supplies=Math.min(110,supplies+18);actionPoints=maxAP;sourceId=null;targetId=null;selectedBaseId=null;routeIds=null;
+    addLog('Sistema',`Comienza el turno ${turn}. Ingresan 💵18 billetes.`);
+    renderAll();message(`Turno ${turn}: recibes 💵18. El Dominio Rojo también recibe presupuesto.`);
+  });
+}
+function finishGame(won){gameOver=true;message(won?'¡VICTORIA! Conquistaste Ironhold.':'DERROTA: Aster ha caído.');actionPoints=0;renderAll();$('phaseLabel').textContent=won?'VICTORIA AZUL':'DERROTA AZUL';showToast(won?'¡Victoria! Ironhold ha sido conquistada.':'La capital Aster ha caído.');addLog('Sistema',won?'La Federación Azul domina el archipiélago.':'El Dominio Rojo ha capturado Aster.');renderLog();}
+function renderDefenseSummary(){const q=tree.query(0,bases.length-1);$('totalDefense').textContent=q.sum;const min=q.min,idx=bases.findIndex(b=>b.defense===min);$('weakestSector').textContent=idx>=0?bases[idx].name:'—';}
+function renderTree(highlight=[]){const nodes=tree.visualNodes();const maxDepth=Math.max(...nodes.map(n=>n.depth));const hit=new Set(highlight.map(s=>s.node));let html='';for(let d=0;d<=maxDepth;d++){const level=nodes.filter(n=>n.depth===d);html+=`<div class="tree-level">${level.map(n=>`<div data-tree-node="${n.node}" class="tree-node ${hit.has(n.node)?'hit':''}"><strong>${n.sum}</strong><small>[${n.l},${n.r}] · min ${n.min===Infinity?'—':n.min}</small></div>`).join('')}</div>`;}$('treeVisual').innerHTML=html;}
+function querySegment(){if(busy)return;const l=Number($('rangeLeft').value),r=Number($('rangeRight').value);if(l>r){showToast('El inicio del rango no puede superar el final.');return;}const q=tree.query(l,r);lastQuery={l,r,...q};lastSegmentTrace=q.trace;renderTree(q.trace.filter(x=>x.action==='rango cubierto'));$('rangeSum').textContent=q.sum;$('rangeMin').textContent=q.min;$('segmentTraceCount').textContent=`${q.trace.length} pasos`;$('segmentTrace').innerHTML=q.trace.map(s=>`<li>Nodo ${s.node} [${s.l},${s.r}]: ${s.action}${s.sum!==undefined?` · suma ${s.sum}, mínimo ${s.min}`:''}</li>`).join('');playSegment(q.trace);}
+function initRangeSelects(){const opts=bases.map(b=>`<option value="${b.id}">${b.id} · ${b.name}</option>`).join('');$('rangeLeft').innerHTML=opts;$('rangeRight').innerHTML=opts;$('rangeLeft').value='0';$('rangeRight').value='3';}
+function renderTspPanel(){if(!lastTsp)return;$('tspDistance').textContent=`💵 ${lastTsp.moneyCost} billetes`;$('tspRouteText').textContent=lastTsp.routeIds.map(id=>bases[id].name).join(' → ')+` · peajes $${lastTsp.tollCost} · ${Math.round(lastTsp.distance)} km`;$('tspTraceCount').textContent=`${lastTsp.trace.length} transiciones C++`;$('tspTrace').innerHTML=lastTsp.trace.slice(0,18).map(s=>`<li>${s.action}: estado ${s.mask.toString(2)} · ${s.cost.toFixed(1)}</li>`).join('')+(lastTsp.trace.length>18?`<li>… ${lastTsp.trace.length-18} transiciones adicionales.</li>`:'');}
+function renderHullPanel(){const blue=hullFor('blue'),red=hullFor('red');lastHull={blue,red};$('hullVertices').textContent=blue.hull.length;$('hullArea').textContent=blue.area.toFixed(0)+' u²';$('hullExplanation').textContent=`Azul: ${blue.hull.map(p=>p.name).join(' · ')||'sin puntos'}. Rojo: ${red.hull.map(p=>p.name).join(' · ')||'sin puntos'}. La envolvente representa el perímetro convexo de las bases controladas.`;$('hullTraceCount').textContent=`${blue.trace.length} pasos`;$('hullTrace').innerHTML=blue.trace.slice(0,20).map(s=>`<li>${s.action.replaceAll('_',' ')}: ${s.point.name}${s.action.startsWith('retirar')?` · orientación ${s.turn}`:''}</li>`).join('')||'<li>Se necesitan puntos para construir la envolvente.</li>';}
+
+function stopReplay(){if(replayTimer!==null){clearInterval(replayTimer);replayTimer=null;}if($('traceLayer'))$('traceLayer').innerHTML='';if(lastHull&&$('hullLayer')&&showHulls){const b=lastHull.blue.hull,r=lastHull.red.hull;$('hullLayer').innerHTML=(b.length>=3?`<path class="hull-blue" d="${hullPath(b)}"/>`:'')+(r.length>=3?`<path class="hull-red" d="${hullPath(r)}"/>`:'');}}
+function replaySteps(steps,draw,finish,ms=420){stopReplay();if(!steps.length){showToast('No hay pasos para reproducir.');return;}let i=0;draw(steps[i],i++);replayTimer=setInterval(()=>{if(i<steps.length){draw(steps[i],i++);}else{stopReplay();finish?.();}},ms);}
+function playSegment(steps){
+  replaySteps(steps,(s,i)=>{document.querySelectorAll('[data-tree-node]').forEach(el=>el.classList.toggle('hit',Number(el.dataset.treeNode)===s.node));$('segmentTraceCount').textContent=`Paso ${i+1}/${steps.length} · ${s.action}`;const el=document.querySelector(`[data-tree-node="${s.node}"]`);if(el&&s.sum!==undefined){el.querySelector('strong').textContent=s.sum;el.querySelector('small').textContent=`[${s.l},${s.r}] · min ${s.min}`;}},()=>{renderTree(steps.filter(x=>x.action==='rango cubierto'));$('segmentTraceCount').textContent=`${steps.length} pasos C++`;});
+}
+function playHull(){if(busy)return;const h=hullFor('blue'),chains={inferior:[],superior:[]};replaySteps(h.trace,(s,i)=>{const [action,part]=s.action.split('_'),chain=chains[part];if(action==='agregar')chain.push(s.point);else chain.pop();$('hullLayer').innerHTML='';$('hullTraceCount').textContent=`Paso ${i+1}/${h.trace.length} · ${action} ${s.point.name}`;$('traceLayer').innerHTML=Object.values(chains).map(c=>`<polyline points="${c.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="#ffc663" stroke-width="6"/>`).join('')+`<circle cx="${s.point.x}" cy="${s.point.y}" r="30" fill="none" stroke="${action==='agregar'?'#70e5af':'#ff7869'}" stroke-width="5"/>`;},()=>{$('hullTraceCount').textContent=`${h.trace.length} pasos C++`;renderMap();});}
+function playTsp(){if(busy)return;convoyAnimation++;$('convoyLayer').innerHTML='';if(!lastTsp){showToast('Envía un convoy primero.');return;}const result=lastTsp;const steps=result.trace;const ids=[0,...result.destinationIds];replaySteps(steps,(s,i)=>{const a=bases[ids[s.from]],b=bases[ids[s.to]];$('tspTraceCount').textContent=`${i+1}/${steps.length} · máscara ${s.mask.toString(2)} · ${s.cost.toFixed(1)}`;$('traceLayer').innerHTML=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${s.improved?'#70e5af':'#ff7869'}" stroke-width="7" stroke-dasharray="10 6"/><circle cx="${b.x}" cy="${b.y}" r="28" fill="none" stroke="#ffc663" stroke-width="4"/>`;},()=>{renderTspPanel();renderMap();animateConvoy(result.routeIds);},steps.length>50?90:350);}
+
+function setupTabs(){document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));document.querySelectorAll('.algorithm-tab').forEach(btn=>btn.addEventListener('click',()=>switchAlgo(btn.dataset.algo)));}
+function switchTab(tab){stopReplay();currentTab=tab;$('labColumn').hidden=tab!=='algorithms';$('labToggle').setAttribute('aria-pressed',tab==='algorithms'?'true':'false');document.querySelector('.main-layout')?.classList.toggle('lab-open',tab==='algorithms');document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');});$('operationsPanel').classList.toggle('active',tab==='operations');$('algorithmsPanel').classList.toggle('active',tab==='algorithms');}
+function switchAlgo(algo){stopReplay();currentAlgo=algo;document.querySelectorAll('.algorithm-tab').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));['segment','tsp','hull'].forEach(a=>$(`${a}View`).classList.toggle('active',a===algo));}
+function showToast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2500);}
+function showHelp(){$('helpModal').hidden=false;}function closeHelp(){$('helpModal').hidden=true;}
+function wireEvents(){
+  $('labToggle').addEventListener('click',()=>switchTab(currentTab==='algorithms'?'operations':'algorithms'));$('replayUpdate').addEventListener('click',()=>{if(!busy)playSegment(lastUpdateTrace);});$('replayTsp').addEventListener('click',playTsp);$('replayHull').addEventListener('click',playHull);$('stopReplay').addEventListener('click',()=>{stopReplay();renderTree();renderHullPanel();if(lastTsp)renderTspPanel();});
+  $('attackButton').addEventListener('click',attack);$('reinforceButton').addEventListener('click',reinforce);$('convoyButton').addEventListener('click',openConvoyPlanner);$('sendSelectedConvoy').addEventListener('click',sendConvoy);$('closeConvoy').addEventListener('click',closeConvoyPlanner);$('convoyModal').addEventListener('click',e=>{if(e.target===$('convoyModal'))closeConvoyPlanner();});$('endTurnButton').addEventListener('click',endTurn);$('newGameButton').addEventListener('click',()=>{resetGame();showToast('Nueva partida iniciada.');});
+  $('queryRangeButton').addEventListener('click',querySegment);$('goSegmentTree').addEventListener('click',()=>{switchTab('algorithms');switchAlgo('segment');});$('backToOperations').addEventListener('click',()=>switchTab('operations'));$('showHullButton').addEventListener('click',()=>{stopReplay();showHulls=true;renderMap();showToast('Envolventes territoriales visibles en el mapa.');});
+  $('helpButton').addEventListener('click',showHelp);$('closeHelp').addEventListener('click',closeHelp);$('startPlaying').addEventListener('click',closeHelp);$('helpModal').addEventListener('click',e=>{if(e.target===$('helpModal'))closeHelp();});
+}
+
+async function iniciarJuego(){
+  try{
+    const bytes=Uint8Array.from(atob(document.getElementById('wasm-data').textContent.trim()),c=>c.charCodeAt(0));
+    const {instance}=await WebAssembly.instantiate(bytes,{});motor=instance.exports;
+    setupTabs();wireEvents();resetGame();switchTab('operations');switchAlgo('segment');
+    document.documentElement.dataset.engine='ready';
+  }catch(e){document.documentElement.dataset.engine='error';document.body.innerHTML='<main style="padding:40px;color:white"><h1>No se pudo iniciar el juego</h1><p>Abre el archivo index.html original con Firefox actualizado y asegúrate de que JavaScript y WebAssembly estén habilitados.</p><pre id="errorDetail"></pre></main>';document.getElementById('errorDetail').textContent=String(e);console.error(e);}
+}
+iniciarJuego();
+
+</script>
+</body>
+</html>

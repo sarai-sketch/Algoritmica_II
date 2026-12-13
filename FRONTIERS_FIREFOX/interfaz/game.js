@@ -1,0 +1,349 @@
+'use strict';
+
+// FRONTIERS: juego local con Segment Tree, TSP (Held-Karp) y Convex Hull.
+const BASE_TEMPLATE = [
+  { id:0, key:'aster', name:'Aster', type:'CAPITAL', x:170, y:285, owner:'blue', capital:true, defense:22, troops:20, neighbors:[1,2,3] },
+  { id:1, key:'northwatch', name:'Northwatch', type:'FORTALEZA', x:305, y:150, owner:'blue', capital:false, defense:14, troops:13, neighbors:[0,3] },
+  { id:2, key:'westport', name:'Westport', type:'PUERTO', x:300, y:420, owner:'blue', capital:false, defense:16, troops:14, neighbors:[0,3] },
+  { id:3, key:'stonegate', name:'Stonegate', type:'FRONTERA', x:465, y:285, owner:'blue', capital:false, defense:18, troops:17, neighbors:[0,1,2,4] },
+  { id:4, key:'frosthold', name:'Frosthold', type:'FRONTERA', x:600, y:150, owner:'red', capital:false, defense:16, troops:15, neighbors:[3,5,6,7] },
+  { id:5, key:'eastwatch', name:'Eastwatch', type:'FORTALEZA', x:790, y:150, owner:'red', capital:false, defense:17, troops:14, neighbors:[4,6] },
+  { id:6, key:'ironhold', name:'Ironhold', type:'CAPITAL', x:835, y:300, owner:'red', capital:true, defense:24, troops:21, neighbors:[4,5,7] },
+  { id:7, key:'emberport', name:'Emberport', type:'PUERTO', x:720, y:420, owner:'red', capital:false, defense:15, troops:13, neighbors:[4,6] }
+];
+
+// Peajes de las carreteras del mapa (en billetes). Coinciden con cpp/tsp.cpp.
+const ROAD_TOLLS = [
+  {a:0,b:1,toll:1},{a:0,b:2,toll:2},{a:0,b:3,toll:12},
+  {a:1,b:3,toll:1},{a:2,b:3,toll:2},{a:3,b:4,toll:5},
+  {a:4,b:5,toll:2},{a:4,b:6,toll:5},{a:4,b:7,toll:2},
+  {a:5,b:6,toll:1},{a:6,b:7,toll:2}
+];
+
+// Adaptador WebAssembly: solo convierte entradas y resultados para la interfaz.
+// No hay XMLHttpRequest, fetch, servidor ni algoritmos duplicados en JavaScript.
+// Adaptador: los tres algoritmos se ejecutan en C++17 compilado a WebAssembly.
+// JavaScript solo prepara datos, muestra resultados y anima las acciones.
+let motor;
+function setOwnerFlags(input){
+  for(let i=0;i<8;i++) input[16+i]=bases[i]?.owner==='blue'?1:0;
+  input[16]=1;
+}
+function cpp(command){
+  const [op,...args]=command.split(' '), valores=args.map(Number), m=motor;
+  const input=new Int32Array(m.memory.buffer,m.obtener_entrada(),32);
+  let ok;
+  if(op==='init'||op==='hull'){
+    input.fill(0);input.set(valores.slice(1));
+    ok=m[op==='init'?'inicializar':'convex_hull'](valores[0]);
+  }else if(op==='tsp'){
+    const modo=valores[0],n=valores[1],ids=valores.slice(2);
+    input.fill(0);input.set(ids,0);input[8]=modo;setOwnerFlags(input);
+    ok=m.tsp(n);
+  }else if(op==='leg'){
+    input.fill(0);setOwnerFlags(input);
+    ok=m.tramo(valores[0],valores[1],valores[2]);
+  }else if(op==='query')ok=m.consultar(...valores);
+  else if(op==='update')ok=m.actualizar_base(...valores);
+  else if(op==='nodes')ok=m.nodos();
+  if(ok!==1) throw new Error('Entrada inválida o ruta no disponible en C++: '+command);
+  const v=Array.from(new Float64Array(m.memory.buffer,m.obtener_salida(),m.obtener_cantidad()));
+  const records=(start,width,fn)=>{const r=[];for(let i=start;i+width<=v.length;i+=width)r.push(fn(...v.slice(i,i+width)));return r;};
+  const acciones=['fuera del rango','rango cubierto','dividir segmento','actualizar hoja','descender actualizacion','recalcular ancestro'];
+  const seg=(node,l,r,action,sum,min)=>({node,l,r,action:acciones[action],...(action===0?{}:{sum,min})});
+  const point=id=>{const {x,y,name}=BASE_TEMPLATE[id];return {id,x,y,name};};
+  switch(op){
+    case 'init':return {ok:true,engine:'C++17 / WASM'};
+    case 'query':return {sum:v[0],min:v[1],trace:records(2,6,seg)};
+    case 'update':return {trace:records(0,6,seg)};
+    case 'nodes':return records(0,6,(node,l,r,depth,sum,min)=>({node,l,r,depth,sum,min}));
+    case 'hull':return {area:v[0],hull:v.slice(2,2+v[1]).map(point),trace:records(10,3,(id,accion,turn)=>({point:point(id),action:['agregar_inferior','retirar_inferior','agregar_superior','retirar_superior'][accion],turn}))};
+    case 'tsp':return {score:v[0],route:v.slice(2,2+v[1]),trace:records(11,5,(mask,from,to,cost,improved)=>({mask,from,to,cost,improved:!!improved,action:improved?'mejorar estado':'descartar candidato'}))};
+    case 'leg':return {score:v[0],money:v[1],toll:v[2],distance:v[3],path:v.slice(5,5+v[4]).map(Number)};
+  }
+}
+
+class SegmentTree {
+  constructor(values){cpp('init '+values.length+' '+values.join(' '));this.values=values.slice();}
+  update(pos,value){const r=cpp(`update ${pos} ${value}`);this.values[pos]=value;lastUpdateTrace=r.trace;return r.trace;}
+  query(l,r){return cpp(`query ${l} ${r}`);}
+  visualNodes(){return cpp('nodes');}
+}
+function convexHull(points){return cpp('hull '+points.length+' '+points.map(p=>p.id).join(' '));}
+function solveTSP(points,mode=0){return cpp('tsp '+mode+' '+points.length+' '+points.map(p=>p.id).join(' '));}
+function solveLeg(from,to,mode){return cpp(`leg ${from} ${to} ${mode}`);}
+// Longitud de cada tramo solamente para interpolar el dibujo del convoy.
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+
+let bases=[], tree=null, selectedBaseId=null, sourceId=null, targetId=null, turn=1, supplies=46, enemyMoney=32, actionPoints=2, maxAP=2;
+let lastUpdateTrace=[], replayTimer=null, convoyAnimation=0, motionToken=0, busy=false;
+let selectedConvoy=new Set(), currentTab='operations', currentAlgo='segment', lastTsp=null, lastHull=null, lastSegmentTrace=[], lastQuery=null, routeIds=null, showHulls=true, gameOver=false, logItems=[], routePlans=null, chosenRouteMode=0, convoyPlanning=false;
+const $=id=>document.getElementById(id);
+
+function resetGame() {
+  stopReplay();convoyAnimation++;motionToken++;busy=false;$('convoyLayer').innerHTML='';$('soldierLayer').innerHTML='';lastUpdateTrace=[];$('battleMessage').textContent='Tu misión: conquista la capital roja ★.';
+  $('tspDistance').textContent='—';$('tspRouteText').textContent='Reparte provisiones para calcular una ruta.';$('tspTraceCount').textContent='—';$('tspTrace').innerHTML='<li>Envía un convoy para obtener la traza.</li>';
+  $('rangeSum').textContent='—';$('rangeMin').textContent='—';$('segmentTraceCount').textContent='Sin ejecutar';$('segmentTrace').innerHTML='<li>Ejecuta una consulta.</li>';
+  bases=BASE_TEMPLATE.map(b=>({...b})); tree=new SegmentTree(bases.map(b=>b.defense)); selectedBaseId=null;sourceId=null;targetId=null;turn=1;supplies=46;enemyMoney=32;actionPoints=2;lastTsp=null;lastSegmentTrace=[];lastQuery=null;routeIds=null;showHulls=true;gameOver=false;logItems=[];routePlans=null;chosenRouteMode=0;convoyPlanning=false;
+  selectedConvoy=new Set([3]);$('convoyModal').hidden=true;
+  addLog('Sistema','La Federación Azul inicia operaciones desde Aster.');
+  addLog('Inteligencia','Ironhold es la capital roja. El enemigo atacará y reforzará sus fronteras cada turno.');
+  initRangeSelects();renderAll();
+}
+function addLog(kind,message) { const time=`T${String(turn).padStart(2,'0')}`; logItems.unshift({time,kind,message}); logItems=logItems.slice(0,18); renderLog(); }
+function renderLog() {
+  $('eventLog').innerHTML=logItems.map(e=>`<div class="log-entry"><time>${e.time}</time><span><b class="${e.kind==='Azul'?'log-blue':e.kind==='Rojo'?'log-red':''}">${escapeHtml(e.kind)}</b> ${escapeHtml(e.message)}</span></div>`).join('');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function ownerBases(owner){return bases.filter(b=>b.owner===owner);}
+function hullFor(owner){return convexHull(ownerBases(owner));}
+function hullPath(hull){if(hull.length<3)return '';return `M ${hull.map(p=>`${p.x},${p.y}`).join(' L ')} Z`;}
+function syncTree(){bases.forEach((b,i)=>{if(tree.values[i]!==b.defense)tree.update(i,b.defense);});}
+function renderAll(){stopReplay();syncTree();renderMap();renderTop();renderSelected();renderConvoyChoices();renderTree();renderDefenseSummary();renderLog();renderControls();renderHullPanel();if(lastTsp)renderTspPanel();}
+function renderTop(){ $('turnValue').textContent=String(turn).padStart(2,'0');$('supplyValue').textContent=`$ ${supplies}`;$('blueTerritory').innerHTML=`${ownerBases('blue').length} <small>/ 8 bases</small>`;$('redTerritory').innerHTML=`${ownerBases('red').length} <small>/ 8 bases</small>`;$('redStatus').textContent=gameOver?(ownerBases('red').length===0?'DERROTADO':`$ ${enemyMoney}`):`$ ${enemyMoney}`;$('apValue').textContent=`${actionPoints} / ${maxAP}`;$('apDots').innerHTML=Array.from({length:maxAP},(_,i)=>`<i class="ap-dot ${i<actionPoints?'active':''}"></i>`).join('');$('phaseLabel').textContent=gameOver?'PARTIDA FINALIZADA':'TU TURNO';$('turnNote').textContent=gameOver?'La partida ha terminado. Inicia una nueva para volver a jugar.':`Te quedan ${actionPoints} puntos de acción.`;}
+function renderMap(){
+  const blueHull=hullFor('blue'),redHull=hullFor('red');lastHull={blue:blueHull,red:redHull};
+  $('hullLayer').innerHTML=showHulls?`${blueHull.hull.length>=3?`<path class="hull-blue" d="${hullPath(blueHull.hull)}"/>`:''}${redHull.hull.length>=3?`<path class="hull-red" d="${hullPath(redHull.hull)}"/>`:''}`:'';
+  const edgeHtml=[];
+  for(const road of ROAD_TOLLS){
+    const a=bases[road.a],b=bases[road.b];
+    const openRoad=a.owner==='blue'&&b.owner==='blue';
+    edgeHtml.push(`<path class="edge ${openRoad?'':'blocked-edge'}" d="M ${a.x} ${a.y} L ${b.x} ${b.y}"/>`);
+    if(convoyPlanning||routeIds){
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+      const mx=(a.x+b.x)/2-dy/len*13,my=(a.y+b.y)/2+dx/len*13;
+      edgeHtml.push(`<g class="toll-marker ${openRoad?'':'blocked'}" transform="translate(${mx} ${my})"><circle r="13"/><text y="4">${openRoad?'$'+road.toll:'×'}</text></g>`);
+    }
+  }
+  $('edgeLayer').innerHTML=edgeHtml.join('');
+  if(routeIds&&routeIds.length>1){const pts=routeIds.map(id=>bases[id]);$('routeLayer').innerHTML=`<polyline class="edge active-route" points="${pts.map(p=>`${p.x},${p.y}`).join(' ')}"/>`;}else $('routeLayer').innerHTML='';
+  $('baseLayer').innerHTML=bases.map(b=>{
+    const attackable=b.owner==='red'&&sourceId!==null&&bases[sourceId].owner==='blue'&&bases[sourceId].neighbors.includes(b.id);
+    const cls=['base-node',b.owner,b.capital?'capital':'',b.id===selectedBaseId?'selected':'',b.id===targetId?'target':'',attackable?'attackable':''].filter(Boolean).join(' ');
+    const cap=b.capital?`<circle class="capital-ring" r="39"/><text class="capital-star" x="0" y="8">★</text><text class="capital-tag" x="0" y="-49">CAPITAL</text>`:'<path d="M-11 9V-8H-6V-2H-2V-8H3V-2H7V-8H11V9Z" fill="#f5e4bd" stroke="#1a3545" stroke-width="1.5"/><rect x="-3" y="2" width="6" height="7" fill="#26394a"/>';
+    return `<g class="${cls}" data-base="${b.id}" transform="translate(${b.x} ${b.y})" tabindex="0" role="button" aria-label="${b.name}${b.capital?', CAPITAL':''}, ${b.owner==='blue'?'Azul':'Rojo'}, defensa ${b.defense}"><circle class="node-halo" r="32"/><circle class="node-core" r="23"/>${cap}<text class="node-label" x="0" y="48">${b.name}</text><text class="node-defense" x="0" y="65">🛡 ${b.defense} · ⚔ ${b.troops}</text></g>`;
+  }).join('');
+  document.querySelectorAll('[data-base]').forEach(el=>{el.addEventListener('click',()=>onBaseClick(Number(el.dataset.base)));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onBaseClick(Number(el.dataset.base));}});});
+  $('mapHint').textContent=gameOver?(ownerBases('blue').some(b=>b.key==='ironhold')?'¡Victoria azul!':'La capital azul cayó.'):(targetId!==null?`Objetivo elegido: ${bases[targetId].name}. Pulsa ATACAR para enviar tus soldados.`:sourceId!==null?`Origen: ${bases[sourceId].name}. Ahora elige una base roja resaltada. ★ = capital.`:'Primero elige una base azul como origen; después elige una roja resaltada. ★ = capital.');
+}
+
+function onBaseClick(id){
+  if(gameOver||busy||convoyPlanning)return;
+  stopReplay();const b=bases[id];
+  if(b.owner==='blue'){
+    selectedBaseId=id;sourceId=id;targetId=null;
+    $('selectionReadout').innerHTML=`<span class="readout-dot" style="background:#4da3ff"></span> ORIGEN: ${b.name} · elige una base roja resaltada`;
+    message(`Origen seleccionado: ${b.name}. Ahora elige el objetivo rojo que quieres atacar.`);
+  }else{
+    selectedBaseId=id;
+    if(sourceId===null){targetId=null;showToast('Primero selecciona una base azul de origen.');message('Elige primero tu base azul de origen y después el objetivo rojo.');}
+    else if(!bases[sourceId].neighbors.includes(id)){targetId=null;showToast(`${b.name} no está conectada directamente con ${bases[sourceId].name}.`);message(`No hay conexión directa entre ${bases[sourceId].name} y ${b.name}. Elige una base roja resaltada.`);}
+    else{targetId=id;$('selectionReadout').textContent=`ATAQUE: ${bases[sourceId].name} → ${b.name}`;message(`Objetivo confirmado: ${b.name}. Comprueba sus defensas y pulsa ATACAR.`);}
+  }
+  renderMap();renderSelected();renderControls();
+}
+function renderSelected(){
+  const b=selectedBaseId===null?null:bases[selectedBaseId];
+  if(!b){$('attackSource').textContent='Origen: —';$('attackTarget').textContent='Objetivo: —';$('selectionReadout').textContent='Elige una base azul de origen';$('selectedType').textContent='—';$('selectedDetails').innerHTML='<div class="empty-selection">Selecciona una base del mapa para consultar sus datos.</div>';return;}
+  $('selectedType').textContent=b.capital?'★ CAPITAL':b.type;
+  $('selectedDetails').innerHTML=`<div class="detail-owner"><span style="color:${b.owner==='blue'?'#78bdff':'#ff8b8b'}">●</span> ${b.owner==='blue'?'Control azul':'Control rojo'} · ${b.capital?'★ CAPITAL NACIONAL':'Instalación estratégica'}</div><div class="detail-grid"><div class="detail-metric"><span>DEFENSA</span><strong>${b.defense}</strong></div><div class="detail-metric"><span>TROPAS</span><strong>${b.troops}</strong></div><div class="detail-metric"><span>COORDENADAS</span><strong>${b.x},${b.y}</strong></div></div>`;
+  $('attackSource').textContent=`Origen: ${sourceId===null?'—':bases[sourceId].name}`;$('attackTarget').textContent=`Objetivo: ${targetId===null?'—':bases[targetId].name}`;
+}
+function renderControls(){
+  const valid=sourceId!==null&&targetId!==null&&bases[sourceId].owner==='blue'&&bases[targetId].owner==='red'&&bases[sourceId].neighbors.includes(targetId);
+  const friendly=selectedBaseId!==null&&bases[selectedBaseId].owner==='blue';const locked=busy||gameOver||actionPoints<=0;
+  $('attackButton').hidden=!valid;$('attackButton').disabled=!valid||locked||supplies<8;$('attackButton').textContent=valid?`⚔ Atacar ${bases[targetId].name} · 💵8`:'⚔ Atacar';
+  $('reinforceButton').hidden=!friendly||valid;$('reinforceButton').disabled=!friendly||locked||supplies<7;$('reinforceButton').textContent='✚ Reforzar · 💵7';
+  $('convoyButton').disabled=locked||ownerBases('blue').length<2;$('endTurnButton').disabled=busy||gameOver;
+  const destinations=ownerBases('blue').filter(b=>b.id!==0);$('convoyButton').textContent=`🚚 Planificar reparto (${destinations.length})`;
+  $('actionTitle').textContent=gameOver?'Partida finalizada':busy?'Operación en curso…':valid?`Objetivo: ${bases[targetId].name}`:friendly?`Origen: ${bases[selectedBaseId].name}`:'Elige origen y objetivo';
+  $('actionDescription').textContent=gameOver?'Pulsa Nueva partida para volver a jugar.':busy?'Observa las unidades en el mapa.':actionPoints===0?'Sin acciones. Pulsa Siguiente turno.':valid?`Desde ${bases[sourceId].name} · 💵8 billetes · 1 acción`:friendly?'Ahora selecciona una base roja resaltada para atacar. También puedes reforzar esta base.':'Primero selecciona una base azul y luego el objetivo rojo.';
+}
+
+function message(text){$('battleMessage').textContent=text;}
+function setBusy(value){busy=value;renderControls();}
+function updateBaseDefense(b,value){b.defense=Math.max(1,Math.round(value));tree.update(b.id,b.defense);}
+function attack(){
+  if(busy||gameOver||actionPoints<=0||supplies<8||sourceId===null||targetId===null)return;
+  stopReplay();convoyAnimation++;$('convoyLayer').innerHTML='';const s=bases[sourceId],t=bases[targetId];
+  if(s.owner!=='blue'||t.owner!=='red'||!s.neighbors.includes(t.id))return;
+  const power=s.troops+9,required=t.defense+Math.ceil(t.troops*.30)+2;
+  supplies-=8;actionPoints--;setBusy(true);renderTop();message(`Tus soldados salen de ${s.name} rumbo a ${t.name}…`);
+  animateSoldiers(s,t,'blue',()=>{
+    if(power>=required){
+      t.owner='blue';t.troops=Math.max(8,power-required+8);updateBaseDefense(t,Math.max(8,Math.round(t.defense*.65)+3));s.troops=Math.max(4,s.troops-4);
+      addLog('Azul',`¡${t.name} conquistada! Convex Hull actualiza la frontera.`);selectedBaseId=t.id;sourceId=t.id;targetId=null;message(`¡${t.name} conquistada! Ahora puedes usarla como nuevo origen.`);
+    }else{
+      const damage=Math.max(5,Math.floor(power*.27));updateBaseDefense(t,t.defense-damage);s.troops=Math.max(4,s.troops-2);
+      addLog('Azul',`Ataque contra ${t.name}: -${damage} defensa. El objetivo sigue bajo control rojo.`);selectedBaseId=t.id;message(`${t.name} resistió. Perdió ${damage} de defensa; puedes volver a atacar desde ${s.name}.`);
+    }
+    setBusy(false);afterPlayerAction();if(ownerBases('blue').some(b=>b.key==='ironhold'))finishGame(true);
+  });
+}
+function reinforce(){if(busy||gameOver||selectedBaseId===null||actionPoints<=0||supplies<7)return;stopReplay();const b=bases[selectedBaseId];if(b.owner!=='blue')return;supplies-=7;actionPoints--;b.troops=Math.min(48,b.troops+8);updateBaseDefense(b,b.defense+7);addLog('Azul',`${b.name} recibe refuerzos: +8 tropas y +7 defensa.`);message(`${b.name} reforzada: +8 tropas y +7 defensa.`);afterPlayerAction();}
+
+function renderConvoyChoices(){
+  const owned=ownerBases('blue').filter(b=>b.id!==0);
+  for(const id of selectedConvoy)if(!owned.some(b=>b.id===id))selectedConvoy.delete(id);
+  $('convoyDestinations').innerHTML=owned.map(b=>`<label class="destination-choice"><input type="checkbox" data-convoy="${b.id}" ${selectedConvoy.has(b.id)?'checked':''}/><span><strong>${b.name}</strong><small>${b.capital?'Capital':'Base'} · ${b.troops} tropas</small></span><b>+4 ⚔</b></label>`).join('')||'<p class="planner-empty">Conquista otra base para habilitar destinos.</p>';
+  document.querySelectorAll('[data-convoy]').forEach(input=>input.addEventListener('change',e=>{const id=Number(e.target.dataset.convoy);if(e.target.checked)selectedConvoy.add(id);else selectedConvoy.delete(id);calculateRoutePlans();}));
+}
+function makeRoutePlan(destinations,mode){
+  const points=[bases[0],...destinations.map(id=>bases[id])];
+  const result=solveTSP(points,mode);
+  const order=result.route.map(pos=>points[pos].id);
+  const legs=[];let route=[];
+  let totalMoney=0,totalToll=0,totalDistance=0;
+  for(let i=0;i<order.length-1;i++){
+    const leg=solveLeg(order[i],order[i+1],mode);
+    legs.push({from:order[i],to:order[i+1],...leg});
+    totalMoney+=leg.money;totalToll+=leg.toll;totalDistance+=leg.distance;
+    route=route.concat(route.length?leg.path.slice(1):leg.path);
+  }
+  return {mode,score:result.score,trace:result.trace,routeOrder:order,routeIds:route,destinationIds:destinations.slice(),legs,moneyCost:Math.round(totalMoney),tollCost:Math.round(totalToll),fuelCost:Math.round(totalMoney-totalToll),distance:totalDistance};
+}
+function calculateRoutePlans(){
+  const destinations=[...selectedConvoy].filter(id=>bases[id]&&bases[id].owner==='blue').sort((a,b)=>a-b);
+  if(!destinations.length){routePlans=null;$('routeOptions').innerHTML='<div class="planner-empty">Selecciona al menos una base amiga para repartir provisiones.</div>';$('sendSelectedConvoy').disabled=true;return;}
+  try{
+    routePlans={economy:makeRoutePlan(destinations,0),fast:makeRoutePlan(destinations,1)};
+    renderRouteOptions();
+  }catch(e){routePlans=null;$('routeOptions').innerHTML=`<div class="planner-empty">No existe una ruta terrestre disponible: ${escapeHtml(e.message)}</div>`;$('sendSelectedConvoy').disabled=true;}
+}
+function renderRouteOptions(){
+  if(!routePlans)return;
+  const options=[routePlans.economy,routePlans.fast];
+  $('routeOptions').innerHTML=options.map(plan=>{
+    const active=chosenRouteMode===plan.mode;
+    const label=plan.mode===0?'MÁS ECONÓMICA':'MÁS RÁPIDA';
+    const route=plan.routeIds.map(id=>bases[id].name).join(' → ');
+    const legs=plan.legs.map(l=>`<span>${bases[l.from].name} → ${bases[l.to].name}: <b>💵${l.money}</b> (peaje ${l.toll})</span>`).join('');
+    return `<button type="button" class="route-option ${active?'chosen':''}" data-route-mode="${plan.mode}"><span class="route-option-head"><b>${label}</b><strong>💵 ${plan.moneyCost}</strong></span><span class="route-option-path">${route}</span><span class="route-option-meta">🛣 Peajes $${plan.tollCost} · ⛽ Combustible $${plan.fuelCost} · ${Math.round(plan.distance)} km</span><span class="route-option-legs">${legs}</span><span class="route-pick">${active?'✓ Ruta seleccionada':'Elegir esta ruta'}</span></button>`;
+  }).join('');
+  document.querySelectorAll('[data-route-mode]').forEach(btn=>btn.addEventListener('click',()=>{chosenRouteMode=Number(btn.dataset.routeMode);renderRouteOptions();renderMap();}));
+  const plan=routePlans[chosenRouteMode===0?'economy':'fast'];
+  $('sendSelectedConvoy').disabled=!plan||supplies<plan.moneyCost||actionPoints<=0||busy;
+  $('plannerWallet').textContent=`Tu dinero: 💵 ${supplies} · Coste: 💵 ${plan.moneyCost}`;
+  $('plannerWallet').classList.toggle('insufficient',supplies<plan.moneyCost);
+}
+function openConvoyPlanner(){
+  if(busy||gameOver||actionPoints<=0||ownerBases('blue').length<2)return;
+  stopReplay();convoyPlanning=true;routeIds=null;const owned=new Set(ownerBases('blue').filter(b=>b.id!==0).map(b=>b.id));selectedConvoy=new Set([...selectedConvoy].filter(id=>owned.has(id)));if(!selectedConvoy.size)selectedConvoy.add(owned.has(3)?3:[...owned][0]);chosenRouteMode=0;
+  renderConvoyChoices();$('convoyModal').hidden=false;renderMap();calculateRoutePlans();
+}
+function closeConvoyPlanner(){convoyPlanning=false;$('convoyModal').hidden=true;renderMap();}
+function sendConvoy(){
+  if(busy||gameOver||actionPoints<=0||!routePlans)return;
+  const plan=routePlans[chosenRouteMode===0?'economy':'fast'];
+  if(!plan||!plan.destinationIds.length)return;
+  if(supplies<plan.moneyCost){showToast(`Necesitas 💵 ${plan.moneyCost}; tienes ${supplies}.`);return;}
+  stopReplay();supplies-=plan.moneyCost;actionPoints--;lastTsp={...plan,distance:plan.distance};routeIds=plan.routeIds.slice();
+  const destinations=new Set(plan.destinationIds),delivered=new Set();closeConvoyPlanner();setBusy(true);renderTop();renderTspPanel();renderMap();
+  message(`Carrito en camino por la ruta ${plan.mode===0?'económica':'rápida'}: 💵 ${plan.moneyCost} (${plan.tollCost} en peajes).`);
+  animateConvoy(plan.routeIds,id=>{
+    if(!destinations.has(id)||delivered.has(id))return;
+    delivered.add(id);const b=bases[id];b.troops=Math.min(45,b.troops+4);updateBaseDefense(b,b.defense+3);renderMap();renderTop();
+    message(`${b.name} recibió provisiones: +4 tropas y +3 defensa.`);
+  },()=>{addLog('Azul',`Convoy completado: ${delivered.size} entregas · ${plan.mode===0?'ruta económica':'ruta rápida'} · 💵 ${plan.moneyCost}.`);setBusy(false);afterPlayerAction();message(`¡Reparto completado! Se gastaron 💵 ${plan.moneyCost}, incluidos 💵 ${plan.tollCost} de peajes.`);});
+}
+
+// Animación visual: los cálculos TSP y las actualizaciones de defensa siguen en C++.
+function truckSvg(x,y,dir,label){return `<g transform="translate(${x} ${y})"><ellipse cy="17" rx="29" ry="8" fill="#15241d" opacity=".42"/><g transform="scale(${dir*1.18} 1.18)"><rect x="-26" y="-15" width="33" height="27" rx="4" fill="#cfab5e" stroke="#493923" stroke-width="3"/><path d="M-22 -11H3M-22 -3H3M-13 -14V10" stroke="#8e6738" stroke-width="2"/><path d="M7 -12H18L28 0V12H7Z" fill="#65bd79" stroke="#224b36" stroke-width="3"/><path d="M12 -8H17L23 -1H12Z" fill="#d6f6ff"/><circle cx="-15" cy="13" r="7" fill="#18232c" stroke="#d6dfd1" stroke-width="2"/><circle cx="18" cy="13" r="7" fill="#18232c" stroke="#d6dfd1" stroke-width="2"/><path d="M-15 -10V6M-23 -2H-7" stroke="#fff4cf" stroke-width="3"/></g><text class="unit-caption" y="-25">${label}</text></g>`;}
+function animateConvoy(route,onDelivery=()=>{},onDone=()=>{}){const animation=++convoyAnimation;const layer=$('convoyLayer');if(route.length<2){onDone();return;}const pts=route.map(id=>bases[id]);let i=0,start=null;const travel=()=>Math.max(420,Math.min(950,distance(pts[i],pts[i+1])*2.2));function frame(now){if(animation!==convoyAnimation)return;if(start===null)start=now;const a=pts[i],b=pts[i+1],elapsed=now-start,d=travel(),t=Math.min(1,elapsed/d);const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;layer.innerHTML=truckSvg(x,y,b.x>=a.x?1:-1,'PROVISIONES');if(t===1){if(elapsed<d+240){layer.innerHTML+=`<text class="delivery-label" x="${b.x}" y="${b.y-52}">${i===route.length-2?'REGRESO':'ENTREGA ✓'}</text>`;}else{onDelivery(route[i+1]);i++;if(i===route.length-1){layer.innerHTML='';onDone();return;}start=now;}}requestAnimationFrame(frame);}requestAnimationFrame(frame);}
+function soldierSvg(x,y,color,dir,phase){const uniform=color==='blue'?'#4aabff':'#f16e66',dark=color==='blue'?'#194b85':'#8b3034';return `<g transform="translate(${x} ${y}) scale(${dir*1.12} 1.12)"><ellipse cy="15" rx="9" ry="3" fill="#17271d" opacity=".5"/><path d="M-3 5L${-5+phase} 14M3 5L${5-phase} 14" stroke="${dark}" stroke-width="5" stroke-linecap="round"/><rect x="-7" y="-7" width="14" height="15" rx="4" fill="${uniform}" stroke="#172b3d" stroke-width="2"/><circle cy="-12" r="6" fill="#edcaa0" stroke="#172b3d" stroke-width="1.5"/><path d="M-8 -12Q-8 -23 0 -23Q8 -23 8 -12Z" fill="${dark}" stroke="#172b3d" stroke-width="1.5"/><path d="M2 -3L12 1" stroke="#edcaa0" stroke-width="4" stroke-linecap="round"/><path d="M7 -3H18" stroke="#263340" stroke-width="4" stroke-linecap="round"/></g>`;}
+function animateSoldiers(a,b,color,done){const token=++motionToken,layer=$('soldierLayer'),dir=b.x>=a.x?1:-1;let start=null;function frame(now){if(token!==motionToken)return;if(start===null)start=now;const elapsed=now-start,t=Math.min(1,elapsed/1050),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;let markup='';for(let k=0;k<5;k++){const dx=(k%3-1)*24,dy=(Math.floor(k/3)-.5)*31;markup+=soldierSvg(x+dx,y+dy,color,dir,Math.sin(elapsed/70+k)*4);}if(t===1){const q=Math.min(1,(elapsed-1050)/650);markup+=`<g transform="translate(${b.x} ${b.y})"><circle r="${18+35*q}" fill="none" stroke="#ffe197" stroke-width="${5*(1-q)+1}" opacity="${1-q*.6}"/><path d="M0 -22L5 -7L20 -13L12 0L24 8L8 10L0 24L-6 9L-23 14L-13 0L-22 -12L-7 -8Z" fill="#ffe197" opacity="${1-q}"/></g>`;}layer.innerHTML=markup;if(elapsed<1700)requestAnimationFrame(frame);else{layer.innerHTML='';done();}}requestAnimationFrame(frame);}
+function afterPlayerAction(){renderAll();if(actionPoints===0){$('turnNote').textContent='Sin puntos de acción. Finaliza tu turno para continuar.';} }
+function chooseEnemyAttack(){
+  let candidates=[];
+  for(const source of ownerBases('red'))for(const id of source.neighbors){
+    const target=bases[id];if(target.owner!=='blue')continue;
+    const power=source.troops+5+Math.floor(turn/4);
+    const required=target.defense+Math.ceil(target.troops*.35)+5;
+    const urgency=target.capital?18:0;
+    candidates.push({source,target,power,required,score:(power-required)+urgency});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates[0]||null;
+}
+function reinforceEnemyFront(){
+  const fronts=ownerBases('red').filter(r=>r.neighbors.some(id=>bases[id].owner==='blue'));
+  const target=(fronts.length?fronts:ownerBases('red')).sort((a,b)=>{
+    const aNear=a.neighbors.some(id=>bases[id].capital&&bases[id].owner==='blue')?1:0;
+    const bNear=b.neighbors.some(id=>bases[id].capital&&bases[id].owner==='blue')?1:0;
+    return bNear-aNear||a.troops-b.troops;
+  })[0];
+  if(!target||enemyMoney<6)return;
+  enemyMoney-=6;target.troops=Math.min(48,target.troops+5);updateBaseDefense(target,target.defense+2);
+  addLog('Rojo',`El Dominio Rojo refuerza ${target.name}: +5 tropas y +2 defensa.`);
+}
+function enemyTurn(done){
+  if(gameOver){done();return;}
+  $('phaseLabel').textContent='TURNO ROJO';enemyMoney=Math.min(90,enemyMoney+14);
+  const choice=chooseEnemyAttack();
+  if(choice&&enemyMoney>=8){
+    const {source,target,power,required}=choice;enemyMoney-=8;
+    message(`¡Alerta! Tropas rojas de ${source.name} avanzan hacia ${target.name}.`);
+    animateSoldiers(source,target,'red',()=>{
+      if(power>=required){
+        target.owner='red';target.troops=Math.max(8,power-required+9);updateBaseDefense(target,Math.max(8,Math.round(target.defense*.7)+3));source.troops=Math.max(5,source.troops-2);
+        addLog('Rojo',`¡${target.name} conquistada! El frente rojo avanza.`);
+        if(target.key==='aster'){setBusy(false);finishGame(false);done();return;}
+      }else{
+        const damage=Math.max(4,Math.floor(power*.22));updateBaseDefense(target,target.defense-damage);source.troops=Math.max(5,source.troops-1);
+        addLog('Rojo',`Ataque enemigo contra ${target.name}: -${damage} defensa.`);
+      }
+      reinforceEnemyFront();
+      message(`Turno rojo: ${target.name} ${target.owner==='red'?'cayó':'resistió el ataque'}. El enemigo ha reforzado su frente.`);
+      done();
+    });
+  }else{reinforceEnemyFront();done();}
+}
+
+function endTurn(){
+  if(busy||gameOver||convoyPlanning)return;
+  stopReplay();convoyAnimation++;$('convoyLayer').innerHTML='';setBusy(true);
+  enemyTurn(()=>{
+    setBusy(false);
+    if(gameOver){renderAll();return;}
+    turn++;supplies=Math.min(110,supplies+18);actionPoints=maxAP;sourceId=null;targetId=null;selectedBaseId=null;routeIds=null;
+    addLog('Sistema',`Comienza el turno ${turn}. Ingresan 💵18 billetes.`);
+    renderAll();message(`Turno ${turn}: recibes 💵18. El Dominio Rojo también recibe presupuesto.`);
+  });
+}
+function finishGame(won){gameOver=true;message(won?'¡VICTORIA! Conquistaste Ironhold.':'DERROTA: Aster ha caído.');actionPoints=0;renderAll();$('phaseLabel').textContent=won?'VICTORIA AZUL':'DERROTA AZUL';showToast(won?'¡Victoria! Ironhold ha sido conquistada.':'La capital Aster ha caído.');addLog('Sistema',won?'La Federación Azul domina el archipiélago.':'El Dominio Rojo ha capturado Aster.');renderLog();}
+function renderDefenseSummary(){const q=tree.query(0,bases.length-1);$('totalDefense').textContent=q.sum;const min=q.min,idx=bases.findIndex(b=>b.defense===min);$('weakestSector').textContent=idx>=0?bases[idx].name:'—';}
+function renderTree(highlight=[]){const nodes=tree.visualNodes();const maxDepth=Math.max(...nodes.map(n=>n.depth));const hit=new Set(highlight.map(s=>s.node));let html='';for(let d=0;d<=maxDepth;d++){const level=nodes.filter(n=>n.depth===d);html+=`<div class="tree-level">${level.map(n=>`<div data-tree-node="${n.node}" class="tree-node ${hit.has(n.node)?'hit':''}"><strong>${n.sum}</strong><small>[${n.l},${n.r}] · min ${n.min===Infinity?'—':n.min}</small></div>`).join('')}</div>`;}$('treeVisual').innerHTML=html;}
+function querySegment(){if(busy)return;const l=Number($('rangeLeft').value),r=Number($('rangeRight').value);if(l>r){showToast('El inicio del rango no puede superar el final.');return;}const q=tree.query(l,r);lastQuery={l,r,...q};lastSegmentTrace=q.trace;renderTree(q.trace.filter(x=>x.action==='rango cubierto'));$('rangeSum').textContent=q.sum;$('rangeMin').textContent=q.min;$('segmentTraceCount').textContent=`${q.trace.length} pasos`;$('segmentTrace').innerHTML=q.trace.map(s=>`<li>Nodo ${s.node} [${s.l},${s.r}]: ${s.action}${s.sum!==undefined?` · suma ${s.sum}, mínimo ${s.min}`:''}</li>`).join('');playSegment(q.trace);}
+function initRangeSelects(){const opts=bases.map(b=>`<option value="${b.id}">${b.id} · ${b.name}</option>`).join('');$('rangeLeft').innerHTML=opts;$('rangeRight').innerHTML=opts;$('rangeLeft').value='0';$('rangeRight').value='3';}
+function renderTspPanel(){if(!lastTsp)return;$('tspDistance').textContent=`💵 ${lastTsp.moneyCost} billetes`;$('tspRouteText').textContent=lastTsp.routeIds.map(id=>bases[id].name).join(' → ')+` · peajes $${lastTsp.tollCost} · ${Math.round(lastTsp.distance)} km`;$('tspTraceCount').textContent=`${lastTsp.trace.length} transiciones C++`;$('tspTrace').innerHTML=lastTsp.trace.slice(0,18).map(s=>`<li>${s.action}: estado ${s.mask.toString(2)} · ${s.cost.toFixed(1)}</li>`).join('')+(lastTsp.trace.length>18?`<li>… ${lastTsp.trace.length-18} transiciones adicionales.</li>`:'');}
+function renderHullPanel(){const blue=hullFor('blue'),red=hullFor('red');lastHull={blue,red};$('hullVertices').textContent=blue.hull.length;$('hullArea').textContent=blue.area.toFixed(0)+' u²';$('hullExplanation').textContent=`Azul: ${blue.hull.map(p=>p.name).join(' · ')||'sin puntos'}. Rojo: ${red.hull.map(p=>p.name).join(' · ')||'sin puntos'}. La envolvente representa el perímetro convexo de las bases controladas.`;$('hullTraceCount').textContent=`${blue.trace.length} pasos`;$('hullTrace').innerHTML=blue.trace.slice(0,20).map(s=>`<li>${s.action.replaceAll('_',' ')}: ${s.point.name}${s.action.startsWith('retirar')?` · orientación ${s.turn}`:''}</li>`).join('')||'<li>Se necesitan puntos para construir la envolvente.</li>';}
+
+function stopReplay(){if(replayTimer!==null){clearInterval(replayTimer);replayTimer=null;}if($('traceLayer'))$('traceLayer').innerHTML='';if(lastHull&&$('hullLayer')&&showHulls){const b=lastHull.blue.hull,r=lastHull.red.hull;$('hullLayer').innerHTML=(b.length>=3?`<path class="hull-blue" d="${hullPath(b)}"/>`:'')+(r.length>=3?`<path class="hull-red" d="${hullPath(r)}"/>`:'');}}
+function replaySteps(steps,draw,finish,ms=420){stopReplay();if(!steps.length){showToast('No hay pasos para reproducir.');return;}let i=0;draw(steps[i],i++);replayTimer=setInterval(()=>{if(i<steps.length){draw(steps[i],i++);}else{stopReplay();finish?.();}},ms);}
+function playSegment(steps){
+  replaySteps(steps,(s,i)=>{document.querySelectorAll('[data-tree-node]').forEach(el=>el.classList.toggle('hit',Number(el.dataset.treeNode)===s.node));$('segmentTraceCount').textContent=`Paso ${i+1}/${steps.length} · ${s.action}`;const el=document.querySelector(`[data-tree-node="${s.node}"]`);if(el&&s.sum!==undefined){el.querySelector('strong').textContent=s.sum;el.querySelector('small').textContent=`[${s.l},${s.r}] · min ${s.min}`;}},()=>{renderTree(steps.filter(x=>x.action==='rango cubierto'));$('segmentTraceCount').textContent=`${steps.length} pasos C++`;});
+}
+function playHull(){if(busy)return;const h=hullFor('blue'),chains={inferior:[],superior:[]};replaySteps(h.trace,(s,i)=>{const [action,part]=s.action.split('_'),chain=chains[part];if(action==='agregar')chain.push(s.point);else chain.pop();$('hullLayer').innerHTML='';$('hullTraceCount').textContent=`Paso ${i+1}/${h.trace.length} · ${action} ${s.point.name}`;$('traceLayer').innerHTML=Object.values(chains).map(c=>`<polyline points="${c.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="#ffc663" stroke-width="6"/>`).join('')+`<circle cx="${s.point.x}" cy="${s.point.y}" r="30" fill="none" stroke="${action==='agregar'?'#70e5af':'#ff7869'}" stroke-width="5"/>`;},()=>{$('hullTraceCount').textContent=`${h.trace.length} pasos C++`;renderMap();});}
+function playTsp(){if(busy)return;convoyAnimation++;$('convoyLayer').innerHTML='';if(!lastTsp){showToast('Envía un convoy primero.');return;}const result=lastTsp;const steps=result.trace;const ids=[0,...result.destinationIds];replaySteps(steps,(s,i)=>{const a=bases[ids[s.from]],b=bases[ids[s.to]];$('tspTraceCount').textContent=`${i+1}/${steps.length} · máscara ${s.mask.toString(2)} · ${s.cost.toFixed(1)}`;$('traceLayer').innerHTML=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${s.improved?'#70e5af':'#ff7869'}" stroke-width="7" stroke-dasharray="10 6"/><circle cx="${b.x}" cy="${b.y}" r="28" fill="none" stroke="#ffc663" stroke-width="4"/>`;},()=>{renderTspPanel();renderMap();animateConvoy(result.routeIds);},steps.length>50?90:350);}
+
+function setupTabs(){document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));document.querySelectorAll('.algorithm-tab').forEach(btn=>btn.addEventListener('click',()=>switchAlgo(btn.dataset.algo)));}
+function switchTab(tab){stopReplay();currentTab=tab;$('labColumn').hidden=tab!=='algorithms';$('labToggle').setAttribute('aria-pressed',tab==='algorithms'?'true':'false');document.querySelector('.main-layout')?.classList.toggle('lab-open',tab==='algorithms');document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');});$('operationsPanel').classList.toggle('active',tab==='operations');$('algorithmsPanel').classList.toggle('active',tab==='algorithms');}
+function switchAlgo(algo){stopReplay();currentAlgo=algo;document.querySelectorAll('.algorithm-tab').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));['segment','tsp','hull'].forEach(a=>$(`${a}View`).classList.toggle('active',a===algo));}
+function showToast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2500);}
+function showHelp(){$('helpModal').hidden=false;}function closeHelp(){$('helpModal').hidden=true;}
+function wireEvents(){
+  $('labToggle').addEventListener('click',()=>switchTab(currentTab==='algorithms'?'operations':'algorithms'));$('replayUpdate').addEventListener('click',()=>{if(!busy)playSegment(lastUpdateTrace);});$('replayTsp').addEventListener('click',playTsp);$('replayHull').addEventListener('click',playHull);$('stopReplay').addEventListener('click',()=>{stopReplay();renderTree();renderHullPanel();if(lastTsp)renderTspPanel();});
+  $('attackButton').addEventListener('click',attack);$('reinforceButton').addEventListener('click',reinforce);$('convoyButton').addEventListener('click',openConvoyPlanner);$('sendSelectedConvoy').addEventListener('click',sendConvoy);$('closeConvoy').addEventListener('click',closeConvoyPlanner);$('convoyModal').addEventListener('click',e=>{if(e.target===$('convoyModal'))closeConvoyPlanner();});$('endTurnButton').addEventListener('click',endTurn);$('newGameButton').addEventListener('click',()=>{resetGame();showToast('Nueva partida iniciada.');});
+  $('queryRangeButton').addEventListener('click',querySegment);$('goSegmentTree').addEventListener('click',()=>{switchTab('algorithms');switchAlgo('segment');});$('backToOperations').addEventListener('click',()=>switchTab('operations'));$('showHullButton').addEventListener('click',()=>{stopReplay();showHulls=true;renderMap();showToast('Envolventes territoriales visibles en el mapa.');});
+  $('helpButton').addEventListener('click',showHelp);$('closeHelp').addEventListener('click',closeHelp);$('startPlaying').addEventListener('click',closeHelp);$('helpModal').addEventListener('click',e=>{if(e.target===$('helpModal'))closeHelp();});
+}
+
+async function iniciarJuego(){
+  try{
+    const bytes=Uint8Array.from(atob(document.getElementById('wasm-data').textContent.trim()),c=>c.charCodeAt(0));
+    const {instance}=await WebAssembly.instantiate(bytes,{});motor=instance.exports;
+    setupTabs();wireEvents();resetGame();switchTab('operations');switchAlgo('segment');
+    document.documentElement.dataset.engine='ready';
+  }catch(e){document.documentElement.dataset.engine='error';document.body.innerHTML='<main style="padding:40px;color:white"><h1>No se pudo iniciar el juego</h1><p>Abre el archivo index.html original con Firefox actualizado y asegúrate de que JavaScript y WebAssembly estén habilitados.</p><pre id="errorDetail"></pre></main>';document.getElementById('errorDetail').textContent=String(e);console.error(e);}
+}
+iniciarJuego();
