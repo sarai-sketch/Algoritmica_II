@@ -68,6 +68,44 @@ body{background:#0c1823;font-family:system-ui,-apple-system,"Segoe UI",sans-seri
 .toll-marker.blocked circle{fill:#526170;stroke:#273644}
 .toll-marker.blocked text{fill:#e1e9ef}
 
+/* Laboratorio TSP: ejemplo, explicación y controles de paso */
+.lab-demo-row{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin:10px 0}
+.lab-demo-row select,.lab-stepper select{height:36px;border-radius:6px;border:1px solid #36536d;background:#14283a;color:#d5e8f7;font:600 11px 'Trebuchet MS',Arial,sans-serif;padding:0 8px}
+.lab-demo-row .primary-action{justify-content:center;gap:8px}
+.lab-source{font-size:11px;color:#8da2b7;margin:-6px 0 8px;min-height:13px}
+.lab-explain{border:1px solid #2c5a4d;background:#0f2530;border-radius:7px;padding:10px;font-size:12px;line-height:1.6;color:#cfe3ee;min-height:88px}
+.lab-explain b{color:#f3d58f}
+.lab-stepper{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;margin-top:8px;align-items:center}
+.lab-stepper input[type=range]{grid-column:1/-1;width:100%}
+.lab-stepper select{grid-column:1/-1}
+.step-btn{height:34px;border-radius:6px;border:1px solid #36536d;background:#1a3044;color:#d5e8f7;font:700 12px 'Trebuchet MS',Arial,sans-serif;cursor:pointer}
+.step-btn.wide{background:#1e639b;border-color:#3279b6}
+.step-btn:disabled,.lab-stepper input:disabled,.lab-stepper select:disabled{opacity:.4;cursor:not-allowed}
+.lab-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;margin:9px 0 0}
+#tspTrace{position:relative}
+#tspTrace li[data-step]{cursor:pointer;padding:0 3px;border-radius:3px}
+#tspTrace li.current{background:#1d3a52;color:#fff}
+
+/* Laboratorio Segment Tree */
+.lab-section-title{font-size:10px;letter-spacing:.8px;color:#829ab0;margin:14px 0 6px;text-transform:uppercase}
+.range-controls input{height:32px;background:#0c1928;border:1px solid #344a60;border-radius:5px;color:#dce9f4;padding:0 8px;font:11px 'Trebuchet MS',Arial,sans-serif;width:100%}
+#segmentTrace{position:relative}
+#segmentTrace li[data-step]{cursor:pointer;padding:0 3px;border-radius:3px}
+#segmentTrace li.current{background:#1d3a52;color:#fff}
+.tree-node em{display:block;font-style:normal;font-size:7px;color:#f3d58f;margin-top:2px}
+.tree-node.sg-in{box-shadow:0 2px 0 #f1c16c}
+.tree-node.sg-in em{color:#fff;font-weight:700}
+.tree-node.sg-cov{border-color:#70e5af;background:#16382f;color:#e6fff3}
+.tree-node.sg-split,.tree-node.sg-path{border-color:#5da9e8;background:#173452}
+.tree-node.sg-out{opacity:.35}
+.tree-node.sg-changed{border-color:#f1c16c;background:#4a3b26;color:#fff1cc}
+.tree-node.sg-cur{outline:2px solid #fff;outline-offset:1px}
+
+/* Laboratorio Convex Hull */
+#hullTrace{position:relative}
+#hullTrace li[data-step]{cursor:pointer;padding:0 3px;border-radius:3px}
+#hullTrace li.current{background:#1d3a52;color:#fff}
+
 </style>
 </head>
 <body>
@@ -204,32 +242,68 @@ body{background:#0c1823;font-family:system-ui,-apple-system,"Segoe UI",sans-seri
           </div>
           <div class="algorithm-view active" id="segmentView">
             <div class="algorithm-heading"><span class="algo-symbol blue-symbol">Σ</span><div><h3>Árbol de segmentos</h3><p>Consultas de suma y mínimo sobre defensas.</p></div></div>
+            <p class="algorithm-copy">Cada nodo guarda la suma y el mínimo de defensas de un tramo de bases. Para consultar un rango se combinan unos pocos nodos ya calculados, en vez de recorrer base por base.</p>
+            <button class="primary-action" id="segDemoButton">Ver ejemplo (bases 1 a 6) <b>▶</b></button>
+            <div class="lab-section-title">Consulta de rango</div>
             <div class="range-controls"><label>Desde<select id="rangeLeft"></select></label><label>Hasta<select id="rangeRight"></select></label></div>
-            <button class="primary-action" id="queryRangeButton">Consultar rango <b>⌕</b></button>
-            <div class="query-results"><div><span>SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span>MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
-            <button class="secondary-action" id="replayUpdate">Animar última actualización</button>
+            <button class="secondary-action" id="queryRangeButton">Consultar rango <b>⌕</b></button>
+            <div class="lab-section-title">Actualización de defensa (demostración)</div>
+            <div class="range-controls"><label>Base<select id="updatePos"></select></label><label>Nueva defensa<input type="number" id="updateValue" min="0" max="99" value="30" /></label></div>
+            <button class="secondary-action" id="updateDemoButton">Actualizar defensa <b>✎</b></button>
+            <button class="text-action" id="replayUpdate">Ver la última actualización de la partida</button>
+            <div class="query-results"><div><span id="rangeSumLabel">SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span id="rangeMinLabel">MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
+            <div class="lab-source" id="segSource"></div>
+            <div class="lab-explain" id="segExplain"></div>
+            <div class="lab-stepper" id="segStepper">
+              <button type="button" class="step-btn" id="segPrev" aria-label="Paso anterior">◀</button>
+              <button type="button" class="step-btn wide" id="segPlay">▶ Reproducir</button>
+              <button type="button" class="step-btn" id="segNext" aria-label="Paso siguiente">▶</button>
+              <input type="range" id="segProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
+              <select id="segSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="900" selected>Velocidad: normal</option><option value="350">Velocidad: rápida</option></select>
+            </div>
+            <div class="lab-legend"><span style="color:#70e5af">■ usado</span><span style="color:#5da9e8">■ se divide / baja</span><span style="color:#8298ad">■ descartado</span><span style="color:#f1c16c">■ recalculado</span><span style="color:#ffffff">▢ nodo actual</span></div>
             <div class="tree-title"><strong>Estructura del árbol</strong><span>nodos y rangos</span></div>
             <div class="tree-visual" id="treeVisual"></div>
-            <div class="trace-box"><div class="trace-heading"><strong>Traza de consulta</strong><span id="segmentTraceCount">Sin ejecutar</span></div><ol id="segmentTrace"><li>Ejecuta una consulta para ver los nodos visitados.</li></ol></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Pasos de la operación</strong><span id="segmentTraceCount">Sin ejecutar</span></div><ol id="segmentTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
             <div class="complexity-note"><strong>Complejidad:</strong> construcción O(N), consulta y actualización O(log N).</div>
           </div>
           <div class="algorithm-view" id="tspView">
             <div class="algorithm-heading"><span class="algo-symbol green-symbol">⌁</span><div><h3>Problema del viajante</h3><p>Held-Karp con programación dinámica.</p></div></div>
-            <p class="algorithm-copy">El depósito es la capital azul. El algoritmo encuentra el ciclo de menor distancia que visita cada base seleccionada una vez.</p>
-            <div class="tsp-result"><span>DISTANCIA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText">Reparte provisiones para calcular una ruta.</small></div>
-            <div class="trace-box"><div class="trace-heading"><strong>Transiciones de programación dinámica</strong><span id="tspTraceCount">—</span></div><ol id="tspTrace"><li>La ruta aparecerá aquí después de ejecutar TSP.</li></ol></div>
-            <button class="secondary-action" id="replayTsp">Animar transiciones DP</button>
+            <p class="algorithm-copy">Parte del depósito (la capital azul) y busca el orden de visita más barato para repartir provisiones y volver. Para cada grupo de bases ya visitadas y cada base donde terminas, guarda el mejor costo y lo reutiliza en el siguiente paso.</p>
+            <div class="lab-demo-row"><select id="tspDemoMode" aria-label="Criterio de la ruta"><option value="0">Económica (💵)</option><option value="1">Rápida (km)</option></select><button class="primary-action" id="tspDemoButton">Ver ejemplo <b>▶</b></button></div>
+            <div class="tsp-result"><span>COSTO DE LA RUTA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText">Pulsa «Ver ejemplo» o envía un convoy para calcular una ruta.</small></div>
+            <div class="lab-source" id="tspSource"></div>
+            <div class="lab-explain" id="tspExplain"></div>
+            <div class="lab-stepper" id="tspStepper">
+              <button type="button" class="step-btn" id="tspPrev" aria-label="Paso anterior">◀</button>
+              <button type="button" class="step-btn wide" id="tspPlay">▶ Reproducir</button>
+              <button type="button" class="step-btn" id="tspNext" aria-label="Paso siguiente">▶</button>
+              <input type="range" id="tspProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
+              <select id="tspSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="700" selected>Velocidad: normal</option><option value="250">Velocidad: rápida</option></select>
+            </div>
+            <div class="lab-legend"><span style="color:#70e5af">━ mejora</span><span style="color:#ff7869">━ descartada</span><span style="color:#ffc663">◯ ya visitada</span><span style="color:#ffffff">◯ estoy aquí</span></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Transiciones de programación dinámica</strong><span id="tspTraceCount">—</span></div><ol id="tspTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
             <button class="text-action" id="backToOperations">← Volver a la partida</button>
             <div class="complexity-note"><strong>Complejidad:</strong> O(n² · 2ⁿ) en tiempo y O(n · 2ⁿ) en memoria de DP (más la traza de demostración).</div>
           </div>
           <div class="algorithm-view" id="hullView">
             <div class="algorithm-heading"><span class="algo-symbol orange-symbol">⬡</span><div><h3>Convex Hull</h3><p>Envolvente convexa de las bases conquistadas.</p></div></div>
-            <div class="hull-stats"><div><span>VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
+            <p class="algorithm-copy">Monotonic Chain ordena las bases de izquierda a derecha y arma el borde en dos barridos. Si al agregar un punto el giro no es el correcto, el último punto guardado queda dentro del borde y se retira.</p>
+            <div class="lab-demo-row"><select id="hullSet" aria-label="Conjunto de bases"><option value="all">Todas las bases</option><option value="blue">Bases azules</option><option value="red">Bases rojas</option></select><button class="primary-action" id="hullDemoButton">Ver construcción <b>▶</b></button></div>
+            <div class="hull-stats"><div><span id="hullVerticesLabel">VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
             <div class="hull-explanation" id="hullExplanation">La envolvente se recalcula cuando cambia el control de una base.</div>
-            <div class="trace-box"><div class="trace-heading"><strong>Pasos de Monotonic Chain</strong><span id="hullTraceCount">—</span></div><ol id="hullTrace"><li>Conquista o selecciona una base para observar la envolvente.</li></ol></div>
-            <button class="secondary-action" id="replayHull">Animar construcción de envolvente</button>
+            <div class="lab-explain" id="hullExplain"></div>
+            <div class="lab-stepper" id="hullStepper">
+              <button type="button" class="step-btn" id="hullPrev" aria-label="Paso anterior">◀</button>
+              <button type="button" class="step-btn wide" id="hullPlay">▶ Reproducir</button>
+              <button type="button" class="step-btn" id="hullNext" aria-label="Paso siguiente">▶</button>
+              <input type="range" id="hullProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
+              <select id="hullSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="800" selected>Velocidad: normal</option><option value="300">Velocidad: rápida</option></select>
+            </div>
+            <div class="lab-legend"><span style="color:#ffc663">━ cadena de ida →</span><span style="color:#5da9e8">━ cadena de vuelta ←</span><span style="color:#70e5af">◯ se agrega</span><span style="color:#ff7869">◯ se retira</span><span style="color:#ffffff">◯ punto que se prueba</span></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Pasos de Monotonic Chain</strong><span id="hullTraceCount">—</span></div><ol id="hullTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
             <button class="secondary-action" id="showHullButton">Mostrar envolventes en el mapa <b>⬡</b></button>
-            <div class="complexity-note"><strong>Complejidad:</strong> O(N log N) por el ordenamiento de puntos.</div>
+            <div class="complexity-note"><strong>Complejidad:</strong> O(N log N) por el ordenamiento de puntos; los dos barridos son O(N).</div>
           </div>
         </section>
       </aside>
@@ -335,7 +409,7 @@ function cpp(command){
 
 class SegmentTree {
   constructor(values){cpp('init '+values.length+' '+values.join(' '));this.values=values.slice();}
-  update(pos,value){const r=cpp(`update ${pos} ${value}`);this.values[pos]=value;lastUpdateTrace=r.trace;return r.trace;}
+  update(pos,value){const r=cpp(`update ${pos} ${value}`);this.values[pos]=value;lastUpdateTrace=r.trace;if(segLab)segInvalidate();return r.trace;}
   query(l,r){return cpp(`query ${l} ${r}`);}
   visualNodes(){return cpp('nodes');}
 }
@@ -347,13 +421,16 @@ function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 
 let bases=[], tree=null, selectedBaseId=null, sourceId=null, targetId=null, turn=1, supplies=46, enemyMoney=32, actionPoints=2, maxAP=2;
 let lastUpdateTrace=[], replayTimer=null, convoyAnimation=0, motionToken=0, busy=false;
+let tspLab=null, lastLoadedConvoy=null; // laboratorio TSP: {plan,steps,ids,i,timer}
+let segLab=null; // laboratorio Segment Tree: {kind,steps,nodes,i,timer,...}
+let hullLab=null; // laboratorio Convex Hull: {steps,result,i,timer,...}
 let selectedConvoy=new Set(), currentTab='operations', currentAlgo='segment', lastTsp=null, lastHull=null, lastSegmentTrace=[], lastQuery=null, routeIds=null, showHulls=true, gameOver=false, logItems=[], routePlans=null, chosenRouteMode=0, convoyPlanning=false;
 const $=id=>document.getElementById(id);
 
 function resetGame() {
   stopReplay();convoyAnimation++;motionToken++;busy=false;$('convoyLayer').innerHTML='';$('soldierLayer').innerHTML='';lastUpdateTrace=[];$('battleMessage').textContent='Tu misión: conquista la capital roja ★.';
-  $('tspDistance').textContent='—';$('tspRouteText').textContent='Reparte provisiones para calcular una ruta.';$('tspTraceCount').textContent='—';$('tspTrace').innerHTML='<li>Envía un convoy para obtener la traza.</li>';
-  $('rangeSum').textContent='—';$('rangeMin').textContent='—';$('segmentTraceCount').textContent='Sin ejecutar';$('segmentTrace').innerHTML='<li>Ejecuta una consulta.</li>';
+  tspLab=null;lastLoadedConvoy=null;hullLab=null;renderTspLab();
+  segLab=null;renderSegLab();
   bases=BASE_TEMPLATE.map(b=>({...b})); tree=new SegmentTree(bases.map(b=>b.defense)); selectedBaseId=null;sourceId=null;targetId=null;turn=1;supplies=46;enemyMoney=32;actionPoints=2;lastTsp=null;lastSegmentTrace=[];lastQuery=null;routeIds=null;showHulls=true;gameOver=false;logItems=[];routePlans=null;chosenRouteMode=0;convoyPlanning=false;
   selectedConvoy=new Set([3]);$('convoyModal').hidden=true;
   addLog('Sistema','La Federación Azul inicia operaciones desde Aster.');
@@ -582,29 +659,383 @@ function endTurn(){
 }
 function finishGame(won){gameOver=true;message(won?'¡VICTORIA! Conquistaste Ironhold.':'DERROTA: Aster ha caído.');actionPoints=0;renderAll();$('phaseLabel').textContent=won?'VICTORIA AZUL':'DERROTA AZUL';showToast(won?'¡Victoria! Ironhold ha sido conquistada.':'La capital Aster ha caído.');addLog('Sistema',won?'La Federación Azul domina el archipiélago.':'El Dominio Rojo ha capturado Aster.');renderLog();}
 function renderDefenseSummary(){const q=tree.query(0,bases.length-1);$('totalDefense').textContent=q.sum;const min=q.min,idx=bases.findIndex(b=>b.defense===min);$('weakestSector').textContent=idx>=0?bases[idx].name:'—';}
-function renderTree(highlight=[]){const nodes=tree.visualNodes();const maxDepth=Math.max(...nodes.map(n=>n.depth));const hit=new Set(highlight.map(s=>s.node));let html='';for(let d=0;d<=maxDepth;d++){const level=nodes.filter(n=>n.depth===d);html+=`<div class="tree-level">${level.map(n=>`<div data-tree-node="${n.node}" class="tree-node ${hit.has(n.node)?'hit':''}"><strong>${n.sum}</strong><small>[${n.l},${n.r}] · min ${n.min===Infinity?'—':n.min}</small></div>`).join('')}</div>`;}$('treeVisual').innerHTML=html;}
-function querySegment(){if(busy)return;const l=Number($('rangeLeft').value),r=Number($('rangeRight').value);if(l>r){showToast('El inicio del rango no puede superar el final.');return;}const q=tree.query(l,r);lastQuery={l,r,...q};lastSegmentTrace=q.trace;renderTree(q.trace.filter(x=>x.action==='rango cubierto'));$('rangeSum').textContent=q.sum;$('rangeMin').textContent=q.min;$('segmentTraceCount').textContent=`${q.trace.length} pasos`;$('segmentTrace').innerHTML=q.trace.map(s=>`<li>Nodo ${s.node} [${s.l},${s.r}]: ${s.action}${s.sum!==undefined?` · suma ${s.sum}, mínimo ${s.min}`:''}</li>`).join('');playSegment(q.trace);}
-function initRangeSelects(){const opts=bases.map(b=>`<option value="${b.id}">${b.id} · ${b.name}</option>`).join('');$('rangeLeft').innerHTML=opts;$('rangeRight').innerHTML=opts;$('rangeLeft').value='0';$('rangeRight').value='3';}
-function renderTspPanel(){if(!lastTsp)return;$('tspDistance').textContent=`💵 ${lastTsp.moneyCost} billetes`;$('tspRouteText').textContent=lastTsp.routeIds.map(id=>bases[id].name).join(' → ')+` · peajes $${lastTsp.tollCost} · ${Math.round(lastTsp.distance)} km`;$('tspTraceCount').textContent=`${lastTsp.trace.length} transiciones C++`;$('tspTrace').innerHTML=lastTsp.trace.slice(0,18).map(s=>`<li>${s.action}: estado ${s.mask.toString(2)} · ${s.cost.toFixed(1)}</li>`).join('')+(lastTsp.trace.length>18?`<li>… ${lastTsp.trace.length-18} transiciones adicionales.</li>`:'');}
-function renderHullPanel(){const blue=hullFor('blue'),red=hullFor('red');lastHull={blue,red};$('hullVertices').textContent=blue.hull.length;$('hullArea').textContent=blue.area.toFixed(0)+' u²';$('hullExplanation').textContent=`Azul: ${blue.hull.map(p=>p.name).join(' · ')||'sin puntos'}. Rojo: ${red.hull.map(p=>p.name).join(' · ')||'sin puntos'}. La envolvente representa el perímetro convexo de las bases controladas.`;$('hullTraceCount').textContent=`${blue.trace.length} pasos`;$('hullTrace').innerHTML=blue.trace.slice(0,20).map(s=>`<li>${s.action.replaceAll('_',' ')}: ${s.point.name}${s.action.startsWith('retirar')?` · orientación ${s.turn}`:''}</li>`).join('')||'<li>Se necesitan puntos para construir la envolvente.</li>';}
+// (renderTree ahora vive en el bloque «Laboratorio Segment Tree» más abajo)
+// (querySegment ahora vive en el bloque «Laboratorio Segment Tree» más abajo)
+function initRangeSelects(){const opts=bases.map(b=>`<option value="${b.id}">${b.id} · ${b.name}</option>`).join('');$('rangeLeft').innerHTML=opts;$('rangeRight').innerHTML=opts;$('rangeLeft').value='0';$('rangeRight').value='3';$('updatePos').innerHTML=opts;$('updatePos').value='1';}
+// (renderTspPanel ahora vive en el bloque «Laboratorio TSP» más abajo)
+function renderHullPanel(){const blue=hullFor('blue'),red=hullFor('red');lastHull={blue,red};renderHullLab();}
 
-function stopReplay(){if(replayTimer!==null){clearInterval(replayTimer);replayTimer=null;}if($('traceLayer'))$('traceLayer').innerHTML='';if(lastHull&&$('hullLayer')&&showHulls){const b=lastHull.blue.hull,r=lastHull.red.hull;$('hullLayer').innerHTML=(b.length>=3?`<path class="hull-blue" d="${hullPath(b)}"/>`:'')+(r.length>=3?`<path class="hull-red" d="${hullPath(r)}"/>`:'');}}
+function stopReplay(){tspPause();segStepper.pause();hullStepper.pause();if(replayTimer!==null){clearInterval(replayTimer);replayTimer=null;}if($('traceLayer'))$('traceLayer').innerHTML='';if(lastHull&&$('hullLayer')&&showHulls){const b=lastHull.blue.hull,r=lastHull.red.hull;$('hullLayer').innerHTML=(b.length>=3?`<path class="hull-blue" d="${hullPath(b)}"/>`:'')+(r.length>=3?`<path class="hull-red" d="${hullPath(r)}"/>`:'');}}
 function replaySteps(steps,draw,finish,ms=420){stopReplay();if(!steps.length){showToast('No hay pasos para reproducir.');return;}let i=0;draw(steps[i],i++);replayTimer=setInterval(()=>{if(i<steps.length){draw(steps[i],i++);}else{stopReplay();finish?.();}},ms);}
-function playSegment(steps){
-  replaySteps(steps,(s,i)=>{document.querySelectorAll('[data-tree-node]').forEach(el=>el.classList.toggle('hit',Number(el.dataset.treeNode)===s.node));$('segmentTraceCount').textContent=`Paso ${i+1}/${steps.length} · ${s.action}`;const el=document.querySelector(`[data-tree-node="${s.node}"]`);if(el&&s.sum!==undefined){el.querySelector('strong').textContent=s.sum;el.querySelector('small').textContent=`[${s.l},${s.r}] · min ${s.min}`;}},()=>{renderTree(steps.filter(x=>x.action==='rango cubierto'));$('segmentTraceCount').textContent=`${steps.length} pasos C++`;});
+// ===== Laboratorio Segment Tree: ejemplo, consulta, actualización y pasos explicados =====
+// Los pasos (nodo, rango, acción, suma, mínimo) los calcula C++; aquí solo se explican y colorean.
+const SEG_INF=2147483647;
+function segSpan(l,r){return l===r?`la base ${l} (${bases[l].name})`:`las bases ${l}–${r}`;}
+function labStepper(prefix,getLab,render,draw){
+  const el=s=>$(prefix+s);
+  const api={
+    pause(){const L=getLab();if(L&&L.timer){clearInterval(L.timer);L.timer=null;if(el('Play'))el('Play').textContent='▶ Reproducir';}},
+    go(i){const L=getLab();if(!L)return;L.i=Math.max(0,Math.min(L.steps.length-1,i));render();draw();},
+    play(){
+      const L=getLab();if(!L)return;
+      if(L.timer){api.pause();return;}
+      if(L.i>=L.steps.length-1)api.go(0);
+      L.timer=setInterval(()=>{const M=getLab();if(!M||M.i>=M.steps.length-1){api.pause();return;}api.go(M.i+1);},Number(el('Speed').value));
+      el('Play').textContent='⏸ Pausar';
+    },
+    wire(){
+      el('Play').addEventListener('click',api.play);
+      el('Prev').addEventListener('click',()=>{api.pause();api.go(getLab().i-1);});
+      el('Next').addEventListener('click',()=>{api.pause();api.go(getLab().i+1);});
+      el('Progress').addEventListener('input',e=>{api.pause();api.go(Number(e.target.value));});
+      el('Speed').addEventListener('change',()=>{const L=getLab();if(L&&L.timer){api.pause();api.play();}});
+    }
+  };
+  return api;
 }
-function playHull(){if(busy)return;const h=hullFor('blue'),chains={inferior:[],superior:[]};replaySteps(h.trace,(s,i)=>{const [action,part]=s.action.split('_'),chain=chains[part];if(action==='agregar')chain.push(s.point);else chain.pop();$('hullLayer').innerHTML='';$('hullTraceCount').textContent=`Paso ${i+1}/${h.trace.length} · ${action} ${s.point.name}`;$('traceLayer').innerHTML=Object.values(chains).map(c=>`<polyline points="${c.map(p=>`${p.x},${p.y}`).join(' ')}" fill="none" stroke="#ffc663" stroke-width="6"/>`).join('')+`<circle cx="${s.point.x}" cy="${s.point.y}" r="30" fill="none" stroke="${action==='agregar'?'#70e5af':'#ff7869'}" stroke-width="5"/>`;},()=>{$('hullTraceCount').textContent=`${h.trace.length} pasos C++`;renderMap();});}
-function playTsp(){if(busy)return;convoyAnimation++;$('convoyLayer').innerHTML='';if(!lastTsp){showToast('Envía un convoy primero.');return;}const result=lastTsp;const steps=result.trace;const ids=[0,...result.destinationIds];replaySteps(steps,(s,i)=>{const a=bases[ids[s.from]],b=bases[ids[s.to]];$('tspTraceCount').textContent=`${i+1}/${steps.length} · máscara ${s.mask.toString(2)} · ${s.cost.toFixed(1)}`;$('traceLayer').innerHTML=`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${s.improved?'#70e5af':'#ff7869'}" stroke-width="7" stroke-dasharray="10 6"/><circle cx="${b.x}" cy="${b.y}" r="28" fill="none" stroke="#ffc663" stroke-width="4"/>`;},()=>{renderTspPanel();renderMap();animateConvoy(result.routeIds);},steps.length>50?90:350);}
+const segStepper=labStepper('seg',()=>segLab,()=>renderSegLab(),()=>renderTree());
+function segInvalidate(){segStepper.pause();segLab=null;renderSegLab();renderTree();}
+function segAccum(L,i){let sum=0,min=SEG_INF,count=0;for(let k=0;k<=i;k++){const s=L.steps[k];if(s.action==='rango cubierto'){sum+=s.sum;min=Math.min(min,s.min);count++;}}return {sum,min,count};}
+function segDisplayNodes(L){
+  const over=new Map();
+  for(let k=0;k<=L.i;k++){const s=L.steps[k];if(s.action==='actualizar hoja'||s.action==='recalcular ancestro')over.set(s.node,s);}
+  return L.nodes.map(n=>over.has(n.node)?{...n,sum:over.get(n.node).sum,min:over.get(n.node).min}:n);
+}
+function segStates(L){
+  const cls={'fuera del rango':'sg-out','rango cubierto':'sg-cov','dividir segmento':'sg-split','descender actualizacion':'sg-path','actualizar hoja':'sg-changed','recalcular ancestro':'sg-changed'},map=new Map();
+  for(let k=0;k<=L.i;k++){const s=L.steps[k];if(s.action)map.set(s.node,cls[s.action]);}
+  return map;
+}
+function segStepText(L,s){
+  const q=L.kind==='query',rng=q?`[${L.l},${L.r}]`:'',name=bases[L.pos??0].name,node=`[${s.l},${s.r}]`;
+  if(s.final){
+    if(q){const a=segAccum(L,L.i);return `<b>Resultado:</b> suma = <b>${a.sum}</b>, mínimo = <b>${a.min}</b>. Se usaron solo <b>${a.count}</b> nodos ya calculados (hay ${bases.length} bases), sin recorrer base por base.`;}
+    const rec=L.steps.filter(x=>x.action==='recalcular ancestro'),root=rec.find(x=>x.node===1),oldRoot=L.nodes.find(n=>n.node===1);
+    const rootText=L.source==='demo'&&oldRoot&&root?`La suma total pasó de ${oldRoot.sum} a ${root.sum}. (Demostración: la defensa real de la partida no cambió.)`:(root?`La suma total ahora vale ${root.sum}.`:'');
+    return `<b>Listo:</b> solo se recorrió un camino de la raíz a la hoja (${rec.length} nodos recalculados) en vez de reconstruir todo el árbol. ${rootText}`;
+  }
+  switch(s.action){
+    case 'fuera del rango':return `Nodo ${node} (${segSpan(s.l,s.r)}) no toca el rango ${rng}: no aporta nada, lo <b>descarto</b>.`;
+    case 'rango cubierto':{const a=segAccum(L,L.i);return `Nodo ${node} (${segSpan(s.l,s.r)}) está <b>completo dentro</b> de ${rng}: uso su suma (${s.sum}) y su mínimo (${s.min}) ya calculados, sin bajar más.<br>Acumulado: suma <b>${a.sum}</b>, mínimo <b>${a.min}</b>.`;}
+    case 'dividir segmento':return `Nodo ${node} (${segSpan(s.l,s.r)}) tiene bases dentro y fuera de ${rng}: lo <b>divido</b> y reviso sus dos hijos.`;
+    case 'descender actualizacion':return `Busco la hoja de <b>${name}</b>: bajo por el nodo ${node}, que todavía tiene su suma anterior (${s.sum}).`;
+    case 'actualizar hoja':return `Llegué a la hoja de <b>${name}</b>: su defensa ${L.oldVal!==undefined?`pasa de ${L.oldVal} a <b>${s.sum}</b>`:`ahora vale <b>${s.sum}</b>`}.`;
+    case 'recalcular ancestro':return `Subo: el nodo ${node} recalcula su suma y su mínimo con sus dos hijos → suma <b>${s.sum}</b>, mínimo <b>${s.min}</b>.`;
+  }
+  return '';
+}
+function segStepLabel(L,s){
+  if(s.final)return L.kind==='query'?'Resultado':'Listo';
+  const node=`[${s.l},${s.r}]`;
+  switch(s.action){
+    case 'fuera del rango':return `${node} fuera ✗`;
+    case 'rango cubierto':return `${node} usado ✓ · suma ${s.sum}`;
+    case 'dividir segmento':return `${node} dividir ↧`;
+    case 'descender actualizacion':return `${node} bajar ↧`;
+    case 'actualizar hoja':return `hoja ${node} ✎ → ${s.sum}`;
+    case 'recalcular ancestro':return `${node} recalcular ↥ · suma ${s.sum}`;
+  }
+  return node;
+}
+function renderSegLab(){
+  const L=segLab;
+  ['segPrev','segNext','segPlay','segProgress'].forEach(id=>{$(id).disabled=!L;});
+  if(!L){
+    $('rangeSumLabel').textContent='SUMA DEL RANGO';$('rangeMinLabel').textContent='MÍNIMO';
+    $('rangeSum').textContent='—';$('rangeMin').textContent='—';$('segSource').textContent='';
+    $('segmentTraceCount').textContent='Sin ejecutar';$('segmentTrace').innerHTML='<li>Aún no hay pasos que mostrar.</li>';
+    $('segPlay').textContent='▶ Reproducir';$('segProgress').max=0;$('segProgress').value=0;
+    $('segExplain').innerHTML='Pulsa <b>«Ver ejemplo»</b>, elige un rango y consúltalo, o prueba a actualizar la defensa de una base para ver qué nodos se usan.';
+    return;
+  }
+  const n=L.steps.length,s=L.steps[L.i];
+  if(L.kind==='query'){
+    const a=segAccum(L,L.i);
+    $('rangeSumLabel').textContent='SUMA DEL RANGO';$('rangeMinLabel').textContent='MÍNIMO';
+    $('rangeSum').textContent=a.count?a.sum:'—';$('rangeMin').textContent=a.count?a.min:'—';
+    $('segSource').textContent=`Consulta del rango ${L.l}–${L.r} · mira el árbol: cada color es una decisión`;
+  }else{
+    const root=segDisplayNodes(L).find(x=>x.node===1);
+    $('rangeSumLabel').textContent='RAÍZ · SUMA TOTAL';$('rangeMinLabel').textContent='RAÍZ · MÍNIMO';
+    $('rangeSum').textContent=root?root.sum:'—';$('rangeMin').textContent=root?root.min:'—';
+    $('segSource').textContent=L.source==='demo'?`Ejemplo: ${bases[L.pos].name} → defensa ${L.newVal} (no cambia la partida)`:'Última actualización de la partida';
+  }
+  $('segmentTraceCount').textContent=`Paso ${L.i+1}/${n}`;
+  $('segProgress').max=n-1;$('segProgress').value=L.i;
+  $('segPlay').textContent=L.timer?'⏸ Pausar':'▶ Reproducir';
+  $('segPrev').disabled=L.i<=0;$('segNext').disabled=L.i>=n-1;
+  $('segExplain').innerHTML=segStepText(L,s);
+  $('segmentTrace').innerHTML=L.steps.map((x,k)=>`<li data-step="${k}" class="${k===L.i?'current':''}">${segStepLabel(L,x)}</li>`).join('');
+  const cur=$('segmentTrace').querySelector('li.current');
+  if(cur)$('segmentTrace').scrollTop=Math.max(0,cur.offsetTop-$('segmentTrace').clientHeight/2);
+}
+function renderTree(highlight=[]){
+  const L=segLab,nodes=L?segDisplayNodes(L):tree.visualNodes(),states=L?segStates(L):new Map();
+  const curStep=L&&L.steps[L.i],cur=curStep&&!curStep.final?curStep.node:null;
+  const maxDepth=Math.max(...nodes.map(n=>n.depth)),hit=new Set(highlight.map(s=>s.node));
+  const inRange=k=>L&&(L.kind==='query'?(k>=L.l&&k<=L.r):k===L.pos);
+  let html='';
+  for(let d=0;d<=maxDepth;d++){
+    const level=nodes.filter(n=>n.depth===d);
+    html+=`<div class="tree-level">${level.map(n=>{
+      const leaf=n.l===n.r;
+      return `<div data-tree-node="${n.node}" title="${leaf?bases[n.l].name:`Nodo ${n.node}`}" class="tree-node ${hit.has(n.node)?'hit':''} ${states.get(n.node)||''} ${n.node===cur?'sg-cur':''} ${leaf&&inRange(n.l)?'sg-in':''}"><strong>${n.sum}</strong><small>[${n.l},${n.r}] · min ${n.min===Infinity||n.min===SEG_INF?'—':n.min}</small>${leaf?`<em>${n.l} · ${bases[n.l].name.slice(0,3).toUpperCase()}</em>`:''}</div>`;
+    }).join('')}</div>`;
+  }
+  $('treeVisual').innerHTML=html;
+}
+function loadSegLab(kind,steps,meta){
+  segStepper.pause();
+  segLab={kind,steps:[...steps,{final:true}],nodes:meta.nodes||tree.visualNodes(),i:0,timer:null,...meta};
+  renderSegLab();renderTree();
+}
+function runSegQuery(l,r){
+  if(l>r){showToast('El inicio del rango no puede superar el final.');return;}
+  const q=tree.query(l,r);
+  loadSegLab('query',q.trace,{l,r,source:'query'});
+  segStepper.go(0);segStepper.play();
+}
+function querySegment(){runSegQuery(Number($('rangeLeft').value),Number($('rangeRight').value));}
+function startSegDemo(){$('rangeLeft').value='1';$('rangeRight').value='6';runSegQuery(1,6);}
+function startSegUpdateDemo(){
+  const pos=Number($('updatePos').value),val=Math.round(Number($('updateValue').value));
+  if(!Number.isFinite(val)||val<0||val>99){showToast('Escribe una defensa entre 0 y 99.');return;}
+  const nodes=tree.visualNodes(),old=tree.values[pos];
+  const trace=cpp(`update ${pos} ${val}`).trace;
+  cpp(`update ${pos} ${old}`); // solo demostración: se devuelve el valor real de la partida
+  loadSegLab('update',trace,{pos,oldVal:old,newVal:val,nodes,source:'demo'});
+  segStepper.go(0);segStepper.play();
+}
+function playGameUpdate(){
+  if(!lastUpdateTrace.length){showToast('Todavía no hay una actualización de la partida: refuerza una base o ataca primero.');return;}
+  const leaf=lastUpdateTrace.find(s=>s.action==='actualizar hoja');
+  loadSegLab('update',lastUpdateTrace,{pos:leaf?leaf.l:0,source:'game'});
+  segStepper.go(0);segStepper.play();
+}
+function wireSegLab(){
+  $('segDemoButton').addEventListener('click',startSegDemo);
+  $('updateDemoButton').addEventListener('click',startSegUpdateDemo);
+  $('segmentTrace').addEventListener('click',e=>{const li=e.target.closest('li[data-step]');if(li){segStepper.pause();segStepper.go(Number(li.dataset.step));}});
+  segStepper.wire();
+}
+// ===== Laboratorio Convex Hull: ejemplo, pasos explicados y controles =====
+// Los pasos (punto, acción, giro) los calcula C++; aquí solo se explican y se dibujan.
+const HULL_COLORS={ida:'#ffc663',vuelta:'#5da9e8'};
+function hullSetPoints(kind){return kind==='blue'?ownerBases('blue'):kind==='red'?ownerBases('red'):bases.slice();}
+function hullSetLabel(kind){return kind==='blue'?'bases azules':kind==='red'?'bases rojas':'todas las bases';}
+function buildHullSteps(result){
+  const tr=result.trace,chains={ida:[],vuelta:[]};
+  const order=tr.filter(s=>s.action==='agregar_inferior').map(s=>s.point);
+  const copy=()=>({ida:chains.ida.slice(),vuelta:chains.vuelta.slice()});
+  const steps=[{intro:true,order,snap:copy()}];
+  tr.forEach((s,k)=>{
+    const part=s.action.endsWith('inferior')?'ida':'vuelta',add=s.action.startsWith('agregar'),st=chains[part];
+    const info={...s,part,add};
+    if(add){info.prev=st[st.length-1]||null;info.prev2=st[st.length-2]||null;st.push(s.point);}
+    else{
+      info.prev=st[st.length-2]||null;
+      const want='agregar_'+(part==='ida'?'inferior':'superior');
+      for(let j=k+1;j<tr.length;j++){if(tr[j].action===want){info.next=tr[j].point;break;}}
+      st.pop();
+    }
+    info.snap=copy();steps.push(info);
+  });
+  steps.push({final:true,order,snap:copy()});
+  return steps;
+}
+function hullStepText(L,s){
+  const names=a=>a.map(p=>p.name).join(', ');
+  if(s.intro)return `Primero se <b>ordenan</b> las bases de izquierda a derecha: ${names(s.order)}. Después hay dos barridos: la <b>ida →</b> arma una mitad del borde y la <b>vuelta ←</b> la otra. Antes de agregar un punto se revisa si el último guardado sigue en el borde.`;
+  if(s.final){
+    const h=L.result.hull;
+    if(h.length<3)return `<b>Listo:</b> con menos de 3 puntos no se forma una región (${names(h)||'sin puntos'}).`;
+    return `<b>Listo:</b> la envolvente es ${h.map(p=>p.name).join(' → ')} (${h.length} vértices), área <b>${L.result.area.toFixed(0)} u²</b>. Cada punto entra y sale a lo sumo una vez, así que los barridos cuestan O(N); el orden inicial cuesta O(N log N).`;
+  }
+  const part=s.part==='ida'?'ida →':'vuelta ←',name=s.point.name;
+  if(s.add){
+    const start=s.prev?'':`Empieza el barrido de <b>${part}</b> (${s.part==='ida'?'izquierda a derecha':'derecha a izquierda'}). `;
+    const check=s.prev2?`El giro ${s.prev2.name} → ${s.prev.name} → ${name} es correcto (orientación +1): ${s.prev.name} se queda. `:'';
+    return `${start}${check}Agrego <b>${name}</b> a la cadena de ${part}.`;
+  }
+  const how=s.turn===0?'una línea recta (orientación 0)':'hacia el lado equivocado (orientación −1)';
+  return `Pruebo agregar <b>${s.next?s.next.name:'el siguiente punto'}</b>, pero el giro ${s.prev.name} → <b>${name}</b>${s.next?` → ${s.next.name}`:''} es ${how}: ${name} queda dentro del borde y se <b>retira</b>.`;
+}
+function hullStepLabel(s){
+  if(s.intro)return 'Ordenar las bases';
+  if(s.final)return 'Envolvente final';
+  const part=s.part==='ida'?'ida →':'vuelta ←';
+  return s.add?`+ ${s.point.name} (${part})`:`− ${s.point.name} (giro ${s.turn})`;
+}
+function renderHullLab(){
+  const L=hullLab;
+  ['hullPrev','hullNext','hullPlay','hullProgress'].forEach(id=>{$(id).disabled=!L;});
+  if(!L){
+    const blue=lastHull&&lastHull.blue,red=lastHull&&lastHull.red;
+    $('hullVerticesLabel').textContent='VÉRTICES AZULES';
+    $('hullVertices').textContent=blue?blue.hull.length:'—';$('hullArea').textContent=blue?blue.area.toFixed(0)+' u²':'—';
+    $('hullExplanation').textContent=blue?`Azul: ${blue.hull.map(p=>p.name).join(' · ')||'sin puntos'}. Rojo: ${red.hull.map(p=>p.name).join(' · ')||'sin puntos'}. La envolvente representa el perímetro convexo de las bases controladas.`:'';
+    $('hullTraceCount').textContent='—';$('hullTrace').innerHTML='<li>Aún no hay pasos que mostrar.</li>';
+    $('hullPlay').textContent='▶ Reproducir';$('hullProgress').max=0;$('hullProgress').value=0;
+    $('hullExplain').innerHTML='Pulsa <b>«Ver construcción»</b> para ver cómo Monotonic Chain arma el borde paso a paso sobre el mapa.';
+    return;
+  }
+  const n=L.steps.length,s=L.steps[L.i];
+  $('hullVerticesLabel').textContent='VÉRTICES DE LA ENVOLVENTE';
+  $('hullVertices').textContent=s.final?L.result.hull.length:'—';$('hullArea').textContent=s.final?L.result.area.toFixed(0)+' u²':'—';
+  $('hullExplanation').textContent=`Conjunto: ${L.label} (${L.points} puntos). Mira el mapa: cada paso se dibuja ahí.`;
+  $('hullTraceCount').textContent=`Paso ${L.i+1}/${n}`;
+  $('hullProgress').max=n-1;$('hullProgress').value=L.i;
+  $('hullPlay').textContent=L.timer?'⏸ Pausar':'▶ Reproducir';
+  $('hullPrev').disabled=L.i<=0;$('hullNext').disabled=L.i>=n-1;
+  $('hullExplain').innerHTML=hullStepText(L,s);
+  $('hullTrace').innerHTML=L.steps.map((x,k)=>`<li data-step="${k}" class="${k===L.i?'current':''}">${hullStepLabel(x)}</li>`).join('');
+  const cur=$('hullTrace').querySelector('li.current');
+  if(cur)$('hullTrace').scrollTop=Math.max(0,cur.offsetTop-$('hullTrace').clientHeight/2);
+}
+function drawHullStep(){
+  const L=hullLab,layer=$('traceLayer');
+  if(!L||!layer)return;
+  const s=L.steps[L.i],line=pts=>pts.map(q=>`${q.x},${q.y}`).join(' ');
+  let out='';
+  if(s.final&&L.result.hull.length>=3)out+=`<polygon points="${line(L.result.hull)}" fill="#70e5af22" stroke="#70e5af" stroke-width="8" stroke-linejoin="round"/>`;
+  else for(const part of ['ida','vuelta'])if(s.snap[part].length>1)out+=`<polyline points="${line(s.snap[part])}" fill="none" stroke="${HULL_COLORS[part]}" stroke-width="6" stroke-linejoin="round"/>`;
+  if(!s.intro&&!s.final){
+    const color=s.add?'#70e5af':'#ff7869';
+    if(!s.add&&s.prev)out+=`<polyline points="${line([s.prev,s.point].concat(s.next?[s.next]:[]))}" fill="none" stroke="#ff7869" stroke-width="6" stroke-dasharray="10 6"/>`;
+    if(!s.add&&s.next)out+=`<circle cx="${s.next.x}" cy="${s.next.y}" r="36" fill="none" stroke="#ffffff" stroke-width="4"/>`;
+    out+=`<circle cx="${s.point.x}" cy="${s.point.y}" r="30" fill="none" stroke="${color}" stroke-width="5"/>`;
+  }
+  L.steps[0].order.forEach((q,k)=>{out+=`<circle cx="${q.x-30}" cy="${q.y-30}" r="11" fill="#09111e" stroke="#ffc663" stroke-width="2"/><text x="${q.x-30}" y="${q.y-25}" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">${k+1}</text>`;});
+  if($('hullLayer'))$('hullLayer').innerHTML='';
+  layer.innerHTML=out;
+}
+const hullStepper=labStepper('hull',()=>hullLab,()=>renderHullLab(),()=>drawHullStep());
+function startHullDemo(){
+  const kind=$('hullSet').value,pts=hullSetPoints(kind);
+  if(!pts.length){showToast('No hay bases de ese bando para calcular la envolvente.');return;}
+  hullStepper.pause();
+  const result=convexHull(pts),steps=buildHullSteps(result);
+  hullLab={steps,result,label:hullSetLabel(kind),points:pts.length,i:0,timer:null};
+  renderHullLab();hullStepper.go(0);hullStepper.play();
+}
+function wireHullLab(){
+  $('hullDemoButton').addEventListener('click',startHullDemo);
+  $('hullTrace').addEventListener('click',e=>{const li=e.target.closest('li[data-step]');if(li){hullStepper.pause();hullStepper.go(Number(li.dataset.step));}});
+  hullStepper.wire();
+}
+// ===== Laboratorio TSP: ejemplo, explicación paso a paso y controles =====
+// Los pasos (estado, desde, hacia, costo, mejora) los calcula C++; aquí solo se explican y dibujan.
+function tspUnit(plan,c){return Number(c.toFixed(1))+(plan.mode===0?' 💵':' km');}
+function tspNames(L,mask){return L.ids.map((id,p)=>mask&(1<<p)?bases[id].name:null).filter(Boolean).join(', ');}
+function loadTspLab(plan,source){
+  tspPause();
+  const best=new Map();
+  const steps=plan.trace.map(s=>{const key=s.mask+':'+s.to,prev=best.has(key)?best.get(key):null;if(s.improved)best.set(key,s.cost);return {...s,prev};});
+  steps.push({final:true});
+  tspLab={plan,steps,source,ids:[0,...plan.destinationIds],i:0,timer:null};
+  renderTspLab();
+}
+function tspStepText(L,s){
+  const plan=L.plan,nm=p=>bases[L.ids[p]].name;
+  if(s.final)return `<b>Cierre.</b> Con todas las bases visitadas se elige el estado que, al volver a ${nm(0)}, sale más barato.<br><b>Ruta óptima:</b> ${plan.routeOrder.map(id=>bases[id].name).join(' → ')} · total ${tspUnit(plan,plan.score)}.`;
+  const before=s.mask^(1<<s.to);
+  const head=`<b>Estoy en ${nm(s.from)}</b> y ya visité {${tspNames(L,before)}}. Pruebo ir a <b>${nm(s.to)}</b>: costo acumulado <b>${tspUnit(plan,s.cost)}</b>.`;
+  const verdict=s.improved
+    ?(s.prev===null?`✓ Primera forma de llegar a ${nm(s.to)} habiendo visitado {${tspNames(L,s.mask)}}: se guarda.`:`✓ Mejora el mejor camino conocido (${tspUnit(plan,s.prev)}): se guarda.`)
+    :`✗ Ya había un camino mejor (${tspUnit(plan,s.prev)}): se descarta.`;
+  return head+'<br>'+verdict;
+}
+function renderTspLab(){
+  const L=tspLab;
+  ['tspPrev','tspNext','tspPlay','tspProgress'].forEach(id=>{$(id).disabled=!L;});
+  if(!L){
+    $('tspDistance').textContent='—';$('tspRouteText').textContent='Pulsa «Ver ejemplo» o envía un convoy para calcular una ruta.';$('tspSource').textContent='';
+    $('tspTraceCount').textContent='—';$('tspTrace').innerHTML='<li>Aún no hay pasos que mostrar.</li>';$('tspPlay').textContent='▶ Reproducir';
+    $('tspProgress').max=0;$('tspProgress').value=0;
+    $('tspExplain').innerHTML='Pulsa <b>«Ver ejemplo»</b> para ver cómo Held-Karp decide el orden de visita. También se llena solo cuando envías un convoy.';
+    return;
+  }
+  const plan=L.plan,n=L.steps.length;
+  $('tspDistance').textContent=`💵 ${plan.moneyCost} billetes`;
+  $('tspRouteText').textContent=plan.routeIds.map(id=>bases[id].name).join(' → ')+` · peajes $${plan.tollCost} · ${Math.round(plan.distance)} km`;
+  $('tspSource').textContent=(L.source==='demo'?'Ejemplo':'Último convoy enviado')+` · ruta ${plan.mode===0?'económica':'rápida'} · mira el mapa para ver cada paso`;
+  $('tspTraceCount').textContent=`Paso ${L.i+1}/${n}`;
+  $('tspProgress').max=n-1;$('tspProgress').value=L.i;
+  $('tspPlay').textContent=L.timer?'⏸ Pausar':'▶ Reproducir';
+  $('tspPrev').disabled=L.i<=0;$('tspNext').disabled=L.i>=n-1;
+  $('tspExplain').innerHTML=tspStepText(L,L.steps[L.i]);
+  const nm=p=>bases[L.ids[p]].name;
+  $('tspTrace').innerHTML=L.steps.map((s,k)=>`<li data-step="${k}" class="${k===L.i?'current':''}">${s.final?'Cierre: ruta óptima':`${nm(s.from)} → ${nm(s.to)} · ${tspUnit(plan,s.cost)} ${s.improved?'✓':'✗'}`}</li>`).join('');
+  const cur=$('tspTrace').querySelector('li.current');
+  if(cur)$('tspTrace').scrollTop=Math.max(0,cur.offsetTop-$('tspTrace').clientHeight/2);
+}
+function drawTspStep(){
+  const L=tspLab,layer=$('traceLayer');
+  if(!L||!layer)return;
+  const s=L.steps[L.i];
+  if(s.final){
+    const pts=L.plan.routeIds.map(id=>bases[id]);
+    layer.innerHTML=`<polyline points="${pts.map(b=>`${b.x},${b.y}`).join(' ')}" fill="none" stroke="#70e5af" stroke-width="9" stroke-linejoin="round" opacity=".9"/>`
+      +L.plan.destinationIds.map(id=>`<circle cx="${bases[id].x}" cy="${bases[id].y}" r="30" fill="none" stroke="#70e5af" stroke-width="5"/>`).join('');
+    return;
+  }
+  const from=bases[L.ids[s.from]],to=bases[L.ids[s.to]],color=s.improved?'#70e5af':'#ff7869';
+  let out='';
+  L.ids.forEach((id,p)=>{if(s.mask&(1<<p))out+=`<circle cx="${bases[id].x}" cy="${bases[id].y}" r="24" fill="#ffc66326" stroke="#ffc663" stroke-width="3"/>`;});
+  out+=`<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="${color}" stroke-width="7" stroke-dasharray="10 6"/>`
+    +`<circle cx="${from.x}" cy="${from.y}" r="34" fill="none" stroke="#ffffff" stroke-width="4"/>`
+    +`<circle cx="${to.x}" cy="${to.y}" r="30" fill="none" stroke="${color}" stroke-width="5"/>`
+    +`<text x="${to.x}" y="${to.y-44}" text-anchor="middle" font-size="22" font-weight="700" fill="#ffffff" stroke="#09111e" stroke-width="5" paint-order="stroke">${tspUnit(L.plan,s.cost)}</text>`;
+  layer.innerHTML=out;
+}
+function tspGo(i){
+  if(!tspLab)return;
+  tspLab.i=Math.max(0,Math.min(tspLab.steps.length-1,i));
+  renderTspLab();drawTspStep();
+}
+function tspPause(){
+  if(tspLab&&tspLab.timer){clearInterval(tspLab.timer);tspLab.timer=null;if($('tspPlay'))$('tspPlay').textContent='▶ Reproducir';}
+}
+function tspPlay(){
+  if(!tspLab)return;
+  if(tspLab.timer){tspPause();return;}
+  if(tspLab.i>=tspLab.steps.length-1)tspGo(0);
+  tspLab.timer=setInterval(()=>{
+    if(!tspLab||tspLab.i>=tspLab.steps.length-1){tspPause();return;}
+    tspGo(tspLab.i+1);
+  },Number($('tspSpeed').value));
+  $('tspPlay').textContent='⏸ Pausar';
+}
+function startTspDemo(){
+  const dest=ownerBases('blue').filter(b=>b.id!==0).map(b=>b.id).sort((a,b)=>a-b).slice(0,4);
+  if(!dest.length){showToast('Necesitas al menos una base amiga para calcular una ruta.');return;}
+  try{loadTspLab(makeRoutePlan(dest,Number($('tspDemoMode').value)),'demo');}
+  catch(e){showToast('No hay ruta terrestre disponible: '+e.message);return;}
+  tspGo(0);tspPlay();
+}
+function wireTspLab(){
+  $('tspDemoButton').addEventListener('click',startTspDemo);
+  $('tspPlay').addEventListener('click',tspPlay);
+  $('tspPrev').addEventListener('click',()=>{tspPause();tspGo(tspLab.i-1);});
+  $('tspNext').addEventListener('click',()=>{tspPause();tspGo(tspLab.i+1);});
+  $('tspProgress').addEventListener('input',e=>{tspPause();tspGo(Number(e.target.value));});
+  $('tspSpeed').addEventListener('change',()=>{if(tspLab&&tspLab.timer){tspPause();tspPlay();}});
+  $('tspTrace').addEventListener('click',e=>{const li=e.target.closest('li[data-step]');if(li){tspPause();tspGo(Number(li.dataset.step));}});
+}
+function renderTspPanel(){
+  if(lastTsp&&lastTsp!==lastLoadedConvoy){lastLoadedConvoy=lastTsp;loadTspLab(lastTsp,'convoy');}
+  else renderTspLab();
+}
 
 function setupTabs(){document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));document.querySelectorAll('.algorithm-tab').forEach(btn=>btn.addEventListener('click',()=>switchAlgo(btn.dataset.algo)));}
 function switchTab(tab){stopReplay();currentTab=tab;$('labColumn').hidden=tab!=='algorithms';$('labToggle').setAttribute('aria-pressed',tab==='algorithms'?'true':'false');document.querySelector('.main-layout')?.classList.toggle('lab-open',tab==='algorithms');document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');});$('operationsPanel').classList.toggle('active',tab==='operations');$('algorithmsPanel').classList.toggle('active',tab==='algorithms');}
-function switchAlgo(algo){stopReplay();currentAlgo=algo;document.querySelectorAll('.algorithm-tab').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));['segment','tsp','hull'].forEach(a=>$(`${a}View`).classList.toggle('active',a===algo));}
+function switchAlgo(algo){stopReplay();currentAlgo=algo;document.querySelectorAll('.algorithm-tab').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));['segment','tsp','hull'].forEach(a=>$(`${a}View`).classList.toggle('active',a===algo));if(algo==='tsp'&&tspLab)drawTspStep();if(algo==='hull'&&hullLab)drawHullStep();}
 function showToast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2500);}
 function showHelp(){$('helpModal').hidden=false;}function closeHelp(){$('helpModal').hidden=true;}
 function wireEvents(){
-  $('labToggle').addEventListener('click',()=>switchTab(currentTab==='algorithms'?'operations':'algorithms'));$('replayUpdate').addEventListener('click',()=>{if(!busy)playSegment(lastUpdateTrace);});$('replayTsp').addEventListener('click',playTsp);$('replayHull').addEventListener('click',playHull);$('stopReplay').addEventListener('click',()=>{stopReplay();renderTree();renderHullPanel();if(lastTsp)renderTspPanel();});
+  $('labToggle').addEventListener('click',()=>switchTab(currentTab==='algorithms'?'operations':'algorithms'));$('replayUpdate').addEventListener('click',playGameUpdate);wireTspLab();wireHullLab();$('stopReplay').addEventListener('click',()=>{stopReplay();renderTree();renderHullPanel();if(lastTsp)renderTspPanel();});
   $('attackButton').addEventListener('click',attack);$('reinforceButton').addEventListener('click',reinforce);$('convoyButton').addEventListener('click',openConvoyPlanner);$('sendSelectedConvoy').addEventListener('click',sendConvoy);$('closeConvoy').addEventListener('click',closeConvoyPlanner);$('convoyModal').addEventListener('click',e=>{if(e.target===$('convoyModal'))closeConvoyPlanner();});$('endTurnButton').addEventListener('click',endTurn);$('newGameButton').addEventListener('click',()=>{resetGame();showToast('Nueva partida iniciada.');});
-  $('queryRangeButton').addEventListener('click',querySegment);$('goSegmentTree').addEventListener('click',()=>{switchTab('algorithms');switchAlgo('segment');});$('backToOperations').addEventListener('click',()=>switchTab('operations'));$('showHullButton').addEventListener('click',()=>{stopReplay();showHulls=true;renderMap();showToast('Envolventes territoriales visibles en el mapa.');});
+  $('queryRangeButton').addEventListener('click',querySegment);wireSegLab();$('goSegmentTree').addEventListener('click',()=>{switchTab('algorithms');switchAlgo('segment');});$('backToOperations').addEventListener('click',()=>switchTab('operations'));$('showHullButton').addEventListener('click',()=>{stopReplay();showHulls=true;renderMap();showToast('Envolventes territoriales visibles en el mapa.');});
   $('helpButton').addEventListener('click',showHelp);$('closeHelp').addEventListener('click',closeHelp);$('startPlaying').addEventListener('click',closeHelp);$('helpModal').addEventListener('click',e=>{if(e.target===$('helpModal'))closeHelp();});
 }
 

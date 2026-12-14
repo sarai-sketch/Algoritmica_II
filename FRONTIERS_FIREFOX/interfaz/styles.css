@@ -59,3 +59,41 @@ body{background:#0c1823;font-family:system-ui,-apple-system,"Segoe UI",sans-seri
 .edge.blocked-edge{stroke:#a0aebb;stroke-opacity:.18;stroke-dasharray:4 8}
 .toll-marker.blocked circle{fill:#526170;stroke:#273644}
 .toll-marker.blocked text{fill:#e1e9ef}
+
+/* Laboratorio TSP: ejemplo, explicación y controles de paso */
+.lab-demo-row{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin:10px 0}
+.lab-demo-row select,.lab-stepper select{height:36px;border-radius:6px;border:1px solid #36536d;background:#14283a;color:#d5e8f7;font:600 11px 'Trebuchet MS',Arial,sans-serif;padding:0 8px}
+.lab-demo-row .primary-action{justify-content:center;gap:8px}
+.lab-source{font-size:11px;color:#8da2b7;margin:-6px 0 8px;min-height:13px}
+.lab-explain{border:1px solid #2c5a4d;background:#0f2530;border-radius:7px;padding:10px;font-size:12px;line-height:1.6;color:#cfe3ee;min-height:88px}
+.lab-explain b{color:#f3d58f}
+.lab-stepper{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;margin-top:8px;align-items:center}
+.lab-stepper input[type=range]{grid-column:1/-1;width:100%}
+.lab-stepper select{grid-column:1/-1}
+.step-btn{height:34px;border-radius:6px;border:1px solid #36536d;background:#1a3044;color:#d5e8f7;font:700 12px 'Trebuchet MS',Arial,sans-serif;cursor:pointer}
+.step-btn.wide{background:#1e639b;border-color:#3279b6}
+.step-btn:disabled,.lab-stepper input:disabled,.lab-stepper select:disabled{opacity:.4;cursor:not-allowed}
+.lab-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;margin:9px 0 0}
+#tspTrace{position:relative}
+#tspTrace li[data-step]{cursor:pointer;padding:0 3px;border-radius:3px}
+#tspTrace li.current{background:#1d3a52;color:#fff}
+
+/* Laboratorio Segment Tree */
+.lab-section-title{font-size:10px;letter-spacing:.8px;color:#829ab0;margin:14px 0 6px;text-transform:uppercase}
+.range-controls input{height:32px;background:#0c1928;border:1px solid #344a60;border-radius:5px;color:#dce9f4;padding:0 8px;font:11px 'Trebuchet MS',Arial,sans-serif;width:100%}
+#segmentTrace{position:relative}
+#segmentTrace li[data-step]{cursor:pointer;padding:0 3px;border-radius:3px}
+#segmentTrace li.current{background:#1d3a52;color:#fff}
+.tree-node em{display:block;font-style:normal;font-size:7px;color:#f3d58f;margin-top:2px}
+.tree-node.sg-in{box-shadow:0 2px 0 #f1c16c}
+.tree-node.sg-in em{color:#fff;font-weight:700}
+.tree-node.sg-cov{border-color:#70e5af;background:#16382f;color:#e6fff3}
+.tree-node.sg-split,.tree-node.sg-path{border-color:#5da9e8;background:#173452}
+.tree-node.sg-out{opacity:.35}
+.tree-node.sg-changed{border-color:#f1c16c;background:#4a3b26;color:#fff1cc}
+.tree-node.sg-cur{outline:2px solid #fff;outline-offset:1px}
+
+/* Laboratorio Convex Hull */
+#hullTrace{position:relative}
+#hullTrace li[data-step]{cursor:pointer;padding:0 3px;border-radius:3px}
+#hullTrace li.current{background:#1d3a52;color:#fff}

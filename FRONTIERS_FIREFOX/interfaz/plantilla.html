@@ -141,32 +141,68 @@
           </div>
           <div class="algorithm-view active" id="segmentView">
             <div class="algorithm-heading"><span class="algo-symbol blue-symbol">Σ</span><div><h3>Árbol de segmentos</h3><p>Consultas de suma y mínimo sobre defensas.</p></div></div>
+            <p class="algorithm-copy">Cada nodo guarda la suma y el mínimo de defensas de un tramo de bases. Para consultar un rango se combinan unos pocos nodos ya calculados, en vez de recorrer base por base.</p>
+            <button class="primary-action" id="segDemoButton">Ver ejemplo (bases 1 a 6) <b>▶</b></button>
+            <div class="lab-section-title">Consulta de rango</div>
             <div class="range-controls"><label>Desde<select id="rangeLeft"></select></label><label>Hasta<select id="rangeRight"></select></label></div>
-            <button class="primary-action" id="queryRangeButton">Consultar rango <b>⌕</b></button>
-            <div class="query-results"><div><span>SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span>MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
-            <button class="secondary-action" id="replayUpdate">Animar última actualización</button>
+            <button class="secondary-action" id="queryRangeButton">Consultar rango <b>⌕</b></button>
+            <div class="lab-section-title">Actualización de defensa (demostración)</div>
+            <div class="range-controls"><label>Base<select id="updatePos"></select></label><label>Nueva defensa<input type="number" id="updateValue" min="0" max="99" value="30" /></label></div>
+            <button class="secondary-action" id="updateDemoButton">Actualizar defensa <b>✎</b></button>
+            <button class="text-action" id="replayUpdate">Ver la última actualización de la partida</button>
+            <div class="query-results"><div><span id="rangeSumLabel">SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span id="rangeMinLabel">MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
+            <div class="lab-source" id="segSource"></div>
+            <div class="lab-explain" id="segExplain"></div>
+            <div class="lab-stepper" id="segStepper">
+              <button type="button" class="step-btn" id="segPrev" aria-label="Paso anterior">◀</button>
+              <button type="button" class="step-btn wide" id="segPlay">▶ Reproducir</button>
+              <button type="button" class="step-btn" id="segNext" aria-label="Paso siguiente">▶</button>
+              <input type="range" id="segProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
+              <select id="segSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="900" selected>Velocidad: normal</option><option value="350">Velocidad: rápida</option></select>
+            </div>
+            <div class="lab-legend"><span style="color:#70e5af">■ usado</span><span style="color:#5da9e8">■ se divide / baja</span><span style="color:#8298ad">■ descartado</span><span style="color:#f1c16c">■ recalculado</span><span style="color:#ffffff">▢ nodo actual</span></div>
             <div class="tree-title"><strong>Estructura del árbol</strong><span>nodos y rangos</span></div>
             <div class="tree-visual" id="treeVisual"></div>
-            <div class="trace-box"><div class="trace-heading"><strong>Traza de consulta</strong><span id="segmentTraceCount">Sin ejecutar</span></div><ol id="segmentTrace"><li>Ejecuta una consulta para ver los nodos visitados.</li></ol></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Pasos de la operación</strong><span id="segmentTraceCount">Sin ejecutar</span></div><ol id="segmentTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
             <div class="complexity-note"><strong>Complejidad:</strong> construcción O(N), consulta y actualización O(log N).</div>
           </div>
           <div class="algorithm-view" id="tspView">
             <div class="algorithm-heading"><span class="algo-symbol green-symbol">⌁</span><div><h3>Problema del viajante</h3><p>Held-Karp con programación dinámica.</p></div></div>
-            <p class="algorithm-copy">El depósito es la capital azul. El algoritmo encuentra el ciclo de menor distancia que visita cada base seleccionada una vez.</p>
-            <div class="tsp-result"><span>DISTANCIA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText">Reparte provisiones para calcular una ruta.</small></div>
-            <div class="trace-box"><div class="trace-heading"><strong>Transiciones de programación dinámica</strong><span id="tspTraceCount">—</span></div><ol id="tspTrace"><li>La ruta aparecerá aquí después de ejecutar TSP.</li></ol></div>
-            <button class="secondary-action" id="replayTsp">Animar transiciones DP</button>
+            <p class="algorithm-copy">Parte del depósito (la capital azul) y busca el orden de visita más barato para repartir provisiones y volver. Para cada grupo de bases ya visitadas y cada base donde terminas, guarda el mejor costo y lo reutiliza en el siguiente paso.</p>
+            <div class="lab-demo-row"><select id="tspDemoMode" aria-label="Criterio de la ruta"><option value="0">Económica (💵)</option><option value="1">Rápida (km)</option></select><button class="primary-action" id="tspDemoButton">Ver ejemplo <b>▶</b></button></div>
+            <div class="tsp-result"><span>COSTO DE LA RUTA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText">Pulsa «Ver ejemplo» o envía un convoy para calcular una ruta.</small></div>
+            <div class="lab-source" id="tspSource"></div>
+            <div class="lab-explain" id="tspExplain"></div>
+            <div class="lab-stepper" id="tspStepper">
+              <button type="button" class="step-btn" id="tspPrev" aria-label="Paso anterior">◀</button>
+              <button type="button" class="step-btn wide" id="tspPlay">▶ Reproducir</button>
+              <button type="button" class="step-btn" id="tspNext" aria-label="Paso siguiente">▶</button>
+              <input type="range" id="tspProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
+              <select id="tspSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="700" selected>Velocidad: normal</option><option value="250">Velocidad: rápida</option></select>
+            </div>
+            <div class="lab-legend"><span style="color:#70e5af">━ mejora</span><span style="color:#ff7869">━ descartada</span><span style="color:#ffc663">◯ ya visitada</span><span style="color:#ffffff">◯ estoy aquí</span></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Transiciones de programación dinámica</strong><span id="tspTraceCount">—</span></div><ol id="tspTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
             <button class="text-action" id="backToOperations">← Volver a la partida</button>
             <div class="complexity-note"><strong>Complejidad:</strong> O(n² · 2ⁿ) en tiempo y O(n · 2ⁿ) en memoria de DP (más la traza de demostración).</div>
           </div>
           <div class="algorithm-view" id="hullView">
             <div class="algorithm-heading"><span class="algo-symbol orange-symbol">⬡</span><div><h3>Convex Hull</h3><p>Envolvente convexa de las bases conquistadas.</p></div></div>
-            <div class="hull-stats"><div><span>VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
+            <p class="algorithm-copy">Monotonic Chain ordena las bases de izquierda a derecha y arma el borde en dos barridos. Si al agregar un punto el giro no es el correcto, el último punto guardado queda dentro del borde y se retira.</p>
+            <div class="lab-demo-row"><select id="hullSet" aria-label="Conjunto de bases"><option value="all">Todas las bases</option><option value="blue">Bases azules</option><option value="red">Bases rojas</option></select><button class="primary-action" id="hullDemoButton">Ver construcción <b>▶</b></button></div>
+            <div class="hull-stats"><div><span id="hullVerticesLabel">VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
             <div class="hull-explanation" id="hullExplanation">La envolvente se recalcula cuando cambia el control de una base.</div>
-            <div class="trace-box"><div class="trace-heading"><strong>Pasos de Monotonic Chain</strong><span id="hullTraceCount">—</span></div><ol id="hullTrace"><li>Conquista o selecciona una base para observar la envolvente.</li></ol></div>
-            <button class="secondary-action" id="replayHull">Animar construcción de envolvente</button>
+            <div class="lab-explain" id="hullExplain"></div>
+            <div class="lab-stepper" id="hullStepper">
+              <button type="button" class="step-btn" id="hullPrev" aria-label="Paso anterior">◀</button>
+              <button type="button" class="step-btn wide" id="hullPlay">▶ Reproducir</button>
+              <button type="button" class="step-btn" id="hullNext" aria-label="Paso siguiente">▶</button>
+              <input type="range" id="hullProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
+              <select id="hullSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="800" selected>Velocidad: normal</option><option value="300">Velocidad: rápida</option></select>
+            </div>
+            <div class="lab-legend"><span style="color:#ffc663">━ cadena de ida →</span><span style="color:#5da9e8">━ cadena de vuelta ←</span><span style="color:#70e5af">◯ se agrega</span><span style="color:#ff7869">◯ se retira</span><span style="color:#ffffff">◯ punto que se prueba</span></div>
+            <div class="trace-box"><div class="trace-heading"><strong>Pasos de Monotonic Chain</strong><span id="hullTraceCount">—</span></div><ol id="hullTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
             <button class="secondary-action" id="showHullButton">Mostrar envolventes en el mapa <b>⬡</b></button>
-            <div class="complexity-note"><strong>Complejidad:</strong> O(N log N) por el ordenamiento de puntos.</div>
+            <div class="complexity-note"><strong>Complejidad:</strong> O(N log N) por el ordenamiento de puntos; los dos barridos son O(N).</div>
           </div>
         </section>
       </aside>
