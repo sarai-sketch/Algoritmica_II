@@ -97,3 +97,172 @@ body{background:#0c1823;font-family:system-ui,-apple-system,"Segoe UI",sans-seri
 #hullTrace{position:relative}
 #hullTrace li[data-step]{cursor:pointer;padding:0 3px;border-radius:3px}
 #hullTrace li.current{background:#1d3a52;color:#fff}
+
+/* Matriz de costos y carreteras del TSP */
+.lab-matrix{font-size:10px;margin-bottom:6px}
+.lab-matrix table{width:100%;border-collapse:collapse;text-align:center}
+.lab-matrix th,.lab-matrix td{padding:4px 2px;border:1px solid #243a4f;color:#cfe3ee}
+.lab-matrix th{color:#f3d58f;font-weight:700;background:#0f2130}
+.lab-matrix td.cur{background:#1f6b4e;color:#fff;font-weight:700}
+.lab-matrix td.cur.bad{background:#6b2b2b}
+.lab-matrix td.self{color:#4a6177}
+.lab-matrix small{display:block;color:#8da2b7;font-size:9px;margin-top:3px;text-align:left}
+
+/* Planificador de reparto en el panel lateral + vista previa animada en el mapa */
+#convoyPanel .planner-destinations{grid-template-columns:1fr 1fr;margin-top:0}
+#convoyPanel .route-options{grid-template-columns:1fr}
+#convoyPanel .route-option{padding:11px}
+@keyframes previewFlow{to{stroke-dashoffset:-48}}
+@keyframes previewPulse{0%,100%{opacity:.3}50%{opacity:1}}
+.preview-route{fill:none;stroke:#6be0b0;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16 10;animation:previewFlow 1s linear infinite}
+.preview-glow{fill:none;stroke:#6be0b0;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;opacity:.2}
+.preview-alt{fill:none;stroke:#9fb3c4;stroke-width:4;stroke-dasharray:4 9;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+.preview-ring{fill:none;stroke:#6be0b0;stroke-width:4;animation:previewPulse 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.preview-route,.preview-ring{animation:none}}
+
+/* Botones del turno: acciones agrupadas a la izquierda, fin de turno aparte a la derecha */
+.action-buttons{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:16px}
+.action-group{display:flex;gap:8px;flex-wrap:wrap;padding-right:16px;border-right:1px solid #38526a}
+.action-buttons .end-turn-button{width:auto;min-width:176px;margin:0}
+.lab-stepper{grid-template-columns:1fr 1.5fr 1fr}
+.new-game-button span{display:inline!important}
+@media(max-width:600px){
+  .action-buttons{flex-direction:column;align-items:stretch;gap:8px;width:100%}
+  .action-group{display:grid;grid-template-columns:1fr 1fr;padding-right:0;border-right:0;width:100%}
+  .action-group .primary-action,.action-group .secondary-action{grid-column:auto}
+  .action-group #convoyButton{grid-column:1/-1}
+  .action-buttons .end-turn-button{width:100%}
+}
+
+/* ===== Laboratorio y planificador: controles fijos arriba, contenido desplazable ===== */
+.lab-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.lab-head h2{font:700 20px 'Arial Narrow',Impact,sans-serif;margin:0}
+.lab-head-actions{display:flex;gap:14px}
+.lab-head .text-action{padding:2px 0;font-size:12px}
+.lab-top{position:relative;display:flex;flex-direction:column;gap:7px;padding-bottom:9px;border-bottom:1px solid #243a4f}
+.lab-title{display:flex;align-items:center;gap:8px;min-height:30px}
+.lab-title h3{font:700 16px 'Arial Narrow',Impact,sans-serif;margin:0}
+.lab-title .algo-symbol{width:30px;height:30px;min-width:30px;font-size:15px;border-radius:7px}
+.lab-title .lab-go{margin-left:auto;width:auto;height:30px;padding:0 14px;font-size:12px}
+.help-dot{width:20px;height:20px;min-width:20px;border-radius:50%;border:1px solid #4a89bd;background:#16314a;color:#9ed0ff;font:700 12px system-ui;cursor:pointer;padding:0;line-height:1}
+.help-dot:hover,.help-dot[aria-expanded=true]{background:#2a5f8f;color:#fff}
+.help-pop{position:absolute;z-index:40;left:0;right:0;top:36px;background:#0d1b2b;border:1px solid #4a89bd;border-radius:9px;padding:12px 14px;box-shadow:0 14px 34px #000c;font-size:12px;line-height:1.55;color:#cfe0ee;text-align:left}
+.help-pop[hidden]{display:none}
+.help-pop p{margin:0 0 8px}
+.help-pop ul{margin:6px 0 8px;padding:0;list-style:none}
+.help-pop li{margin:3px 0}
+.help-pop .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:-1px}
+.help-pop small{display:block;color:#8ea6bb}
+#convoyPanel{position:relative}
+#convoyPanel .help-pop{left:14px;right:14px;top:44px}
+.lab-label{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:#829ab0;margin-top:2px}
+.lab-label .text-action{padding:0;font-size:11px;letter-spacing:0;text-transform:none}
+.lab-row{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
+.lab-row.two{grid-template-columns:1fr 1fr;align-items:center}
+.lab-row label{display:flex;flex-direction:column;gap:3px;font-size:10px;color:#91a7ba;min-width:0}
+.lab-row select,.lab-row input{height:30px;width:100%;box-sizing:border-box;background:#0c1928;border:1px solid #344a60;border-radius:5px;color:#dce9f4;padding:0 8px;font:11px 'Trebuchet MS',Arial,sans-serif}
+.lab-row button,.lab-wide{height:30px;width:auto;padding:0 12px;justify-content:center;white-space:nowrap;font-size:12px}
+.lab-row.two .primary-action{width:100%}
+.lab-wide{width:100%}
+.lab-top .query-results,.lab-top .hull-stats{margin:0;gap:6px}
+.lab-top .query-results>div,.lab-top .hull-stats>div{padding:5px 10px}
+.lab-top .query-results strong,.lab-top .hull-stats strong{font-size:17px;margin-top:1px}
+.lab-top .tsp-result{padding:6px 10px;margin:0}
+.lab-top .tsp-result strong{font-size:18px}
+.lab-top .tsp-result small{display:block;font-size:11px;margin-top:2px;color:#9fc9b4}
+.lab-top .tsp-result small:empty{display:none}
+.lab-stepper{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:6px;margin:0;align-items:center}
+.lab-stepper .step-btn{height:30px;font-size:12px}
+.lab-stepper input[type=range]{grid-column:1/3;width:100%;margin:0}
+.lab-stepper select{grid-column:3;height:28px;font-size:11px}
+.lab-scroll{margin-top:9px;scrollbar-width:thin;scrollbar-color:#35506a transparent}
+.lab-scroll .lab-explain{min-height:0;margin:0 0 9px}
+.lab-explain:empty{display:none}
+.lab-scroll .tree-visual{margin:0}
+.lab-scroll .trace-box{margin-top:9px}
+.lab-scroll .trace-box ol{max-height:150px}
+.lab-scroll .lab-label{margin:6px 0 4px}
+.planner-foot{display:flex;flex-direction:column;gap:6px;padding-top:9px;border-top:1px solid #243a4f}
+.planner-foot .text-action{align-self:center;font-size:12px}
+
+/* ===== Pantalla ajustada al alto de la ventana (escritorio): arriba y abajo siempre visibles ===== */
+@media (min-width:961px) and (min-height:561px){
+  html,body{height:100%}
+  body{min-height:0;overflow:hidden}
+  .app-shell{height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;padding-bottom:12px}
+  .topbar{flex:0 0 auto;height:62px;min-height:62px}
+  .main-layout,.main-layout.lab-open{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1 1 auto;min-height:0;padding-top:10px;align-items:stretch;gap:12px}
+  .main-layout.lab-open{grid-template-columns:minmax(0,1fr) minmax(340px,410px)}
+  .battle-column{min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+  .play-area{flex:0 0 100%;min-height:0;display:flex;flex-direction:column}
+  .faction-strip{flex:0 0 auto;margin-bottom:8px}
+  .map-card{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  .map-heading{flex:0 0 auto;height:44px;padding:6px 16px}
+  .map-wrap{flex:1 1 0;min-height:0;position:relative}
+  .main-layout .map-wrap svg{position:absolute;inset:0;width:100%;height:100%;max-height:none;min-height:0}
+  .map-footer{flex:0 0 auto;height:32px}
+  .action-dock{flex:0 0 auto;padding:8px 14px}
+  .battle-message{flex:0 0 auto;min-height:0;padding:5px 14px}
+  .bottom-grid{flex:0 0 auto;margin-top:0}
+  .control-column{min-height:0;height:100%;display:flex;flex-direction:column;margin-top:0}
+  .control-column .panel-content.active{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;padding:12px 14px}
+  .algorithm-view.active{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+  .lab-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:4px}
+  .algorithm-tabs{flex:0 0 auto;margin-bottom:9px}
+  .lab-head,.lab-top{flex:0 0 auto}
+  .app-shell>footer{display:none}
+}
+
+/* ===== Franja de acciones adaptable al ancho del mapa ===== */
+@media (min-width:961px) and (min-height:561px){
+  .battle-column{container-type:inline-size;container-name:battle}
+}
+@container battle (max-width:960px){
+  .action-dock{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:7px 12px}
+  .action-context{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .action-context span{font-size:11px}
+  .action-buttons{flex-wrap:nowrap;justify-content:stretch;gap:8px;width:100%}
+  .action-group{flex:1 1 auto;flex-wrap:nowrap;gap:6px;padding-right:8px}
+  .action-group button{flex:1 1 0;min-width:0;padding:0 6px;font-size:12px;white-space:nowrap}
+  .action-buttons .end-turn-button{min-width:0;flex:0 0 auto;padding:0 14px;font-size:12px}
+}
+@container battle (max-width:600px){
+  .action-buttons{flex-wrap:wrap}
+  .action-group{flex:1 1 100%;padding-right:0;border-right:0}
+  .action-buttons .end-turn-button{flex:1 1 100%}
+}
+
+/* Ajustes de compactación */
+@container battle (max-width:960px){
+  .action-context{flex-wrap:nowrap;overflow:hidden}
+  .action-context strong,.action-context span{display:inline;white-space:nowrap}
+  .action-context span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+}
+@media (min-width:961px) and (min-height:561px){
+  .control-column .panel-content.active{padding:10px 14px}
+  .lab-head{margin-bottom:6px}
+  .lab-head h2{font-size:18px}
+  .algorithm-tabs{margin-bottom:7px}
+  .lab-top{gap:5px;padding-bottom:7px}
+  .lab-label{margin-top:0;font-size:9px}
+  .lab-row select,.lab-row input,.lab-row button,.lab-wide{height:28px}
+  .lab-top .query-results>div,.lab-top .hull-stats>div{padding:4px 10px}
+  .lab-top .query-results strong,.lab-top .hull-stats strong{font-size:16px;margin-top:0}
+  .lab-stepper .step-btn{height:28px}
+  .lab-stepper select{height:26px}
+  .lab-scroll{margin-top:7px}
+}
+
+@container battle (max-width:960px){
+  .action-context{flex-direction:row;align-items:baseline;gap:10px}
+}
+
+.lab-title .algo-symbol{width:auto;padding:0 7px;display:inline-flex;align-items:center;justify-content:center}
+
+/* Planificador más compacto */
+#convoyPanel .planner-destinations{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px}
+#convoyPanel .destination-choice{padding:7px 8px;gap:7px}
+#convoyPanel .destination-choice small,#convoyPanel .destination-choice>b{display:none}
+#convoyPanel .route-options{gap:8px}
+#convoyPanel .route-option{gap:5px;padding:9px 11px}
+#convoyPanel .route-option-legs{display:none}

@@ -14,37 +14,38 @@
         <div class="brand-mark"><span>F</span></div>
         <div>
           <div class="brand-name">FRONTIERS</div>
-          <div class="brand-subtitle">Guerra de conquista · C++17 · Sin servidor</div>
+          <div class="brand-subtitle">Guerra de conquista</div>
         </div>
       </div>
       <div class="top-status">
         <div class="status-pill"><span class="live-dot"></span><span id="phaseLabel">TU TURNO</span></div>
         <div class="turn-box"><span>TURNO</span><strong id="turnValue">01</strong></div>
-        <button class="lab-toggle" id="labToggle" aria-pressed="false">⚙ Algoritmos</button>
+        <button class="lab-toggle" id="labToggle" aria-pressed="false">Algoritmos</button>
         <button class="icon-button" id="helpButton" title="Cómo jugar" aria-label="Cómo jugar">?</button>
-        <button class="new-game-button" id="newGameButton">↻ <span>Nueva partida</span></button>
+        <button class="new-game-button" id="newGameButton"><span>Nueva partida</span></button>
       </div>
     </header>
 
     <main class="main-layout">
       <section class="battle-column">
+        <div class="play-area">
         <div class="faction-strip">
           <div class="faction-card blue-card">
-            <div class="faction-emblem">✦</div>
+            <div class="faction-emblem">◆</div>
             <div class="faction-info"><span>FEDERACIÓN AZUL</span><strong id="blueTerritory">4 <small>/ 8 bases</small></strong></div>
-            <div class="faction-resource"><span>💵 BILLETES</span><strong id="supplyValue">$ 46</strong></div>
+            <div class="faction-resource"><span>BILLETES</span><strong id="supplyValue">$ 46</strong></div>
           </div>
           <div class="versus">VS</div>
           <div class="faction-card red-card">
             <div class="faction-emblem">◆</div>
             <div class="faction-info"><span>DOMINIO ROJO</span><strong id="redTerritory">4 <small>/ 8 bases</small></strong></div>
-            <div class="faction-resource"><span>💵 PRESUPUESTO</span><strong id="redStatus">$ 32</strong></div>
+            <div class="faction-resource"><span>PRESUPUESTO</span><strong id="redStatus">$ 32</strong></div>
           </div>
         </div>
 
         <div class="map-card">
           <div class="map-heading">
-            <div><h1>Conquista IRONHOLD · ★ CAPITAL ROJA</h1></div>
+            <div><h1>Conquista IRONHOLD · CAPITAL ROJA</h1></div>
             <div class="map-legend"><span><i class="legend-dot blue"></i> Azul</span><span><i class="legend-dot red"></i> Rojo</span><span><i class="legend-line"></i> Conexión</span></div>
           </div>
           <div class="map-wrap">
@@ -69,7 +70,6 @@
               <g id="traceLayer" pointer-events="none"></g>
               <g class="map-compass"><circle cx="920" cy="100" r="23"/><path d="M920 82 L926 101 L920 96 L914 101 Z"/><text x="920" y="136" text-anchor="middle">N</text></g>
             </svg>
-            <div class="map-hint" id="mapHint" aria-live="polite">Selecciona una base azul para comenzar.</div>
           </div>
           <div class="map-footer">
             <div class="selection-readout" id="selectionReadout"><span class="readout-dot"></span> Ninguna base seleccionada</div>
@@ -78,13 +78,17 @@
           <div class="action-dock">
             <div class="action-context"><strong id="actionTitle">¡Conquista Ironhold!</strong><span id="actionDescription">Primero elige una base azul de origen y después una roja resaltada.</span></div>
             <div class="action-buttons">
-              <button class="primary-action" id="attackButton" disabled hidden>⚔ Atacar · 7</button>
-              <button class="primary-action" id="reinforceButton" disabled hidden>✚ Reforzar · 6</button>
-              <button class="secondary-action" id="convoyButton">▰ Repartir provisiones</button>
+              <div class="action-group" role="group" aria-label="Acciones del turno">
+                <button class="primary-action" id="attackButton" disabled>Atacar (8 billetes)</button>
+                <button class="primary-action" id="reinforceButton" disabled>Reforzar (7 billetes)</button>
+                <button class="secondary-action" id="convoyButton">Planificar reparto</button>
+              </div>
               <button class="end-turn-button" id="endTurnButton">Siguiente turno →</button>
             </div>
           </div>
-          <div class="battle-message" id="battleMessage" role="status">Tu misión: conquista la capital roja ★.</div>
+          <div class="battle-message" id="battleMessage" role="status">Tu misión: conquista la capital roja.</div>
+        </div>
+
         </div>
 
         <div class="bottom-grid">
@@ -108,23 +112,23 @@
         <section class="panel-content active" id="operationsPanel">
           <div class="panel-intro"><span class="eyebrow">CENTRO DE MANDO</span><h2>Órdenes del comandante</h2><p>Selecciona una base y ejecuta tus operaciones estratégicas.</p></div>
           <div class="command-block">
-            <div class="command-title"><span class="command-icon attack-icon">⚔</span><div><strong>Iniciar ataque</strong><small>Conquista una base enemiga adyacente.</small></div></div>
+            <div class="command-title"><span class="command-icon attack-icon">A</span><div><strong>Iniciar ataque</strong><small>Conquista una base enemiga adyacente.</small></div></div>
             <div class="target-line"><span id="attackSource">Origen: —</span><span class="target-arrow">→</span><span id="attackTarget">Objetivo: —</span></div>
             
           </div>
           <div class="command-block">
-            <div class="command-title"><span class="command-icon reinforce-icon">✚</span><div><strong>Reforzar base</strong><small>Aumenta tropas y defensa de una base azul.</small></div></div>
+            <div class="command-title"><span class="command-icon reinforce-icon">R</span><div><strong>Reforzar base</strong><small>Aumenta tropas y defensa de una base azul.</small></div></div>
             
             <div class="cost-note">Coste: 6 suministros · 1 punto de acción</div>
           </div>
           <div class="command-block convoy-block">
-            <div class="command-title"><span class="command-icon convoy-icon">⌁</span><div><strong>Convoy de suministros</strong><small>Elige bases amigas para planificar una ruta óptima.</small></div></div>
+            <div class="command-title"><span class="command-icon convoy-icon">C</span><div><strong>Convoy de suministros</strong><small>Elige bases amigas para planificar una ruta óptima.</small></div></div>
             <div id="convoyChoices" class="convoy-choices" hidden></div>
             
             <div class="cost-note">TSP exacto · visita todos los destinos y vuelve al depósito.</div>
           </div>
           <div class="command-block compact-block">
-            <div class="command-title"><span class="command-icon shield-icon">◈</span><div><strong>Estado defensivo</strong><small>Resumen de los sectores del mapa.</small></div></div>
+            <div class="command-title"><span class="command-icon shield-icon">D</span><div><strong>Estado defensivo</strong><small>Resumen de los sectores del mapa.</small></div></div>
             <div class="defense-summary"><div><span>DEFENSA TOTAL</span><strong id="totalDefense">147</strong></div><div><span>SECTOR MÁS DÉBIL</span><strong id="weakestSector">—</strong></div></div>
             <button class="text-action" id="goSegmentTree">Abrir análisis Segment Tree →</button>
           </div>
@@ -133,76 +137,112 @@
         </section>
 
         <section class="panel-content" id="algorithmsPanel">
-          <div class="panel-intro"><span class="eyebrow">DEMOSTRACIÓN ACADÉMICA</span><h2>Laboratorio algorítmico</h2><p>Trazas generadas por el motor C++17 en cada operación.</p><button class="text-action" id="stopReplay">Detener animación</button></div>
+          <div class="lab-head"><h2>Laboratorio</h2><div class="lab-head-actions"><button class="text-action" id="stopReplay">Detener animación</button><button class="text-action" id="backToOperations">Cerrar</button></div></div>
           <div class="algorithm-tabs">
             <button class="algorithm-tab active" data-algo="segment">Segment Tree</button>
             <button class="algorithm-tab" data-algo="tsp">TSP</button>
             <button class="algorithm-tab" data-algo="hull">Convex Hull</button>
           </div>
+
           <div class="algorithm-view active" id="segmentView">
-            <div class="algorithm-heading"><span class="algo-symbol blue-symbol">Σ</span><div><h3>Árbol de segmentos</h3><p>Consultas de suma y mínimo sobre defensas.</p></div></div>
-            <p class="algorithm-copy">Cada nodo guarda la suma y el mínimo de defensas de un tramo de bases. Para consultar un rango se combinan unos pocos nodos ya calculados, en vez de recorrer base por base.</p>
-            <button class="primary-action" id="segDemoButton">Ver ejemplo (bases 1 a 6) <b>▶</b></button>
-            <div class="lab-section-title">Consulta de rango</div>
-            <div class="range-controls"><label>Desde<select id="rangeLeft"></select></label><label>Hasta<select id="rangeRight"></select></label></div>
-            <button class="secondary-action" id="queryRangeButton">Consultar rango <b>⌕</b></button>
-            <div class="lab-section-title">Actualización de defensa (demostración)</div>
-            <div class="range-controls"><label>Base<select id="updatePos"></select></label><label>Nueva defensa<input type="number" id="updateValue" min="0" max="99" value="30" /></label></div>
-            <button class="secondary-action" id="updateDemoButton">Actualizar defensa <b>✎</b></button>
-            <button class="text-action" id="replayUpdate">Ver la última actualización de la partida</button>
-            <div class="query-results"><div><span id="rangeSumLabel">SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span id="rangeMinLabel">MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
-            <div class="lab-source" id="segSource"></div>
-            <div class="lab-explain" id="segExplain"></div>
-            <div class="lab-stepper" id="segStepper">
-              <button type="button" class="step-btn" id="segPrev" aria-label="Paso anterior">◀</button>
-              <button type="button" class="step-btn wide" id="segPlay">▶ Reproducir</button>
-              <button type="button" class="step-btn" id="segNext" aria-label="Paso siguiente">▶</button>
-              <input type="range" id="segProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
-              <select id="segSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="900" selected>Velocidad: normal</option><option value="350">Velocidad: rápida</option></select>
+            <div class="lab-top">
+              <div class="lab-title"><span class="algo-symbol blue-symbol">Σ</span><h3>Árbol de segmentos</h3><button type="button" class="help-dot" data-help="segHelp" aria-label="Qué hace" aria-expanded="false">?</button><button class="primary-action lab-go" id="segDemoButton">Ver ejemplo</button></div>
+              <div class="help-pop" id="segHelp" hidden>
+                <p>Guarda la suma y el mínimo de defensas de cada tramo de bases. Para consultar un rango combina unos pocos nodos ya calculados en vez de recorrer base por base, y al actualizar una defensa solo recalcula el camino de esa base hasta la raíz.</p>
+                <p><b>Ver ejemplo</b> consulta las bases 1 a 6. La actualización es solo una demostración: no cambia la partida.</p>
+                <ul><li><span class="sw" style="background:#70e5af"></span>Verde: nodo usado en la consulta</li><li><span class="sw" style="background:#5da9e8"></span>Azul: nodo que se divide o por el que se baja</li><li><span class="sw" style="background:#8298ad"></span>Gris: nodo descartado</li><li><span class="sw" style="background:#f1c16c"></span>Dorado: nodo recalculado</li></ul>
+                <small>Complejidad: construir O(N); consultar y actualizar O(log N).</small>
+              </div>
+              <div class="lab-label">Consulta de rango</div>
+              <div class="lab-row"><label>Desde<select id="rangeLeft"></select></label><label>Hasta<select id="rangeRight"></select></label><button class="secondary-action" id="queryRangeButton">Consultar</button></div>
+              <div class="lab-label"><span>Actualizar defensa</span><button class="text-action" id="replayUpdate">Ver la última de la partida</button></div>
+              <div class="lab-row"><label>Base<select id="updatePos"></select></label><label>Nueva defensa<input type="number" id="updateValue" min="0" max="99" value="30" /></label><button class="secondary-action" id="updateDemoButton">Actualizar</button></div>
+              <div class="query-results"><div><span id="rangeSumLabel">SUMA DEL RANGO</span><strong id="rangeSum">—</strong></div><div><span id="rangeMinLabel">MÍNIMO</span><strong id="rangeMin">—</strong></div></div>
+              <div class="lab-stepper" id="segStepper">
+              <button type="button" class="step-btn" id="segPrev">Anterior</button>
+              <button type="button" class="step-btn wide" id="segPlay">Reproducir</button>
+              <button type="button" class="step-btn" id="segNext">Siguiente</button>
+              <input type="range" id="segProgress" min="0" max="0" value="0" aria-label="Progreso" />
+              <select id="segSpeed" aria-label="Velocidad"><option value="1400">Lenta</option><option value="900" selected>Normal</option><option value="350">Rápida</option></select>
             </div>
-            <div class="lab-legend"><span style="color:#70e5af">■ usado</span><span style="color:#5da9e8">■ se divide / baja</span><span style="color:#8298ad">■ descartado</span><span style="color:#f1c16c">■ recalculado</span><span style="color:#ffffff">▢ nodo actual</span></div>
-            <div class="tree-title"><strong>Estructura del árbol</strong><span>nodos y rangos</span></div>
-            <div class="tree-visual" id="treeVisual"></div>
-            <div class="trace-box"><div class="trace-heading"><strong>Pasos de la operación</strong><span id="segmentTraceCount">Sin ejecutar</span></div><ol id="segmentTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
-            <div class="complexity-note"><strong>Complejidad:</strong> construcción O(N), consulta y actualización O(log N).</div>
+            </div>
+            <div class="lab-scroll">
+              <div class="lab-source" id="segSource" hidden></div>
+              <div class="lab-explain" id="segExplain"></div>
+              <div class="tree-visual" id="treeVisual"></div>
+              <div class="trace-box" id="segTraceBox" hidden><div class="trace-heading"><strong>Pasos</strong><span id="segmentTraceCount"></span></div><ol id="segmentTrace"></ol></div>
+            </div>
           </div>
+
           <div class="algorithm-view" id="tspView">
-            <div class="algorithm-heading"><span class="algo-symbol green-symbol">⌁</span><div><h3>Problema del viajante</h3><p>Held-Karp con programación dinámica.</p></div></div>
-            <p class="algorithm-copy">Parte del depósito (la capital azul) y busca el orden de visita más barato para repartir provisiones y volver. Para cada grupo de bases ya visitadas y cada base donde terminas, guarda el mejor costo y lo reutiliza en el siguiente paso.</p>
-            <div class="lab-demo-row"><select id="tspDemoMode" aria-label="Criterio de la ruta"><option value="0">Económica (💵)</option><option value="1">Rápida (km)</option></select><button class="primary-action" id="tspDemoButton">Ver ejemplo <b>▶</b></button></div>
-            <div class="tsp-result"><span>COSTO DE LA RUTA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText">Pulsa «Ver ejemplo» o envía un convoy para calcular una ruta.</small></div>
-            <div class="lab-source" id="tspSource"></div>
-            <div class="lab-explain" id="tspExplain"></div>
-            <div class="lab-stepper" id="tspStepper">
-              <button type="button" class="step-btn" id="tspPrev" aria-label="Paso anterior">◀</button>
-              <button type="button" class="step-btn wide" id="tspPlay">▶ Reproducir</button>
-              <button type="button" class="step-btn" id="tspNext" aria-label="Paso siguiente">▶</button>
-              <input type="range" id="tspProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
-              <select id="tspSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="700" selected>Velocidad: normal</option><option value="250">Velocidad: rápida</option></select>
+            <div class="lab-top">
+              <div class="lab-title"><span class="algo-symbol green-symbol">TSP</span><h3>Problema del viajante</h3><button type="button" class="help-dot" data-help="tspHelp" aria-label="Qué hace" aria-expanded="false">?</button></div>
+              <div class="help-pop" id="tspHelp" hidden>
+                <p>Calcula el orden de visita más barato para repartir provisiones a las bases y volver al depósito (Aster). Usa programación dinámica (Held-Karp): para cada grupo de bases ya visitadas y cada base donde terminas, guarda el mejor costo y lo reutiliza.</p>
+                <p>La tabla muestra el costo de ir de una base a otra por carretera; es lo único que usa el algoritmo.</p>
+                <ul><li><span class="sw" style="background:#8ec5ff"></span>Azul: carretera ($ = peaje)</li><li><span class="sw" style="background:#70e5af"></span>Verde: el camino mejora el costo</li><li><span class="sw" style="background:#ff7869"></span>Rojo: camino descartado</li><li><span class="sw" style="background:#ffc663"></span>Dorado: base ya visitada</li><li><span class="sw" style="background:#ffffff"></span>Blanco: base donde estoy</li></ul>
+                <small>Complejidad: O(n² · 2ⁿ) en tiempo y O(n · 2ⁿ) en memoria.</small>
+              </div>
+              <div class="lab-row two"><select id="tspDemoMode" aria-label="Criterio de la ruta"><option value="0">Económica (billetes)</option><option value="1">Rápida (km)</option></select><button class="primary-action" id="tspDemoButton">Ver ejemplo</button></div>
+              <div class="tsp-result"><span>COSTO DE LA RUTA ÓPTIMA</span><strong id="tspDistance">—</strong><small id="tspRouteText"></small></div>
+              <div class="lab-source" id="tspSource" hidden></div>
+              <div class="lab-stepper" id="tspStepper">
+              <button type="button" class="step-btn" id="tspPrev">Anterior</button>
+              <button type="button" class="step-btn wide" id="tspPlay">Reproducir</button>
+              <button type="button" class="step-btn" id="tspNext">Siguiente</button>
+              <input type="range" id="tspProgress" min="0" max="0" value="0" aria-label="Progreso" />
+              <select id="tspSpeed" aria-label="Velocidad"><option value="1400">Lenta</option><option value="700" selected>Normal</option><option value="250">Rápida</option></select>
             </div>
-            <div class="lab-legend"><span style="color:#70e5af">━ mejora</span><span style="color:#ff7869">━ descartada</span><span style="color:#ffc663">◯ ya visitada</span><span style="color:#ffffff">◯ estoy aquí</span></div>
-            <div class="trace-box"><div class="trace-heading"><strong>Transiciones de programación dinámica</strong><span id="tspTraceCount">—</span></div><ol id="tspTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
-            <button class="text-action" id="backToOperations">← Volver a la partida</button>
-            <div class="complexity-note"><strong>Complejidad:</strong> O(n² · 2ⁿ) en tiempo y O(n · 2ⁿ) en memoria de DP (más la traza de demostración).</div>
+            </div>
+            <div class="lab-scroll">
+              <div class="lab-explain" id="tspExplain"></div>
+              <div class="lab-label" id="tspMatrixTitle" hidden>Costo de cada tramo por carretera</div>
+              <div class="lab-matrix" id="tspMatrix" hidden></div>
+              <div class="trace-box" id="tspTraceBox" hidden><div class="trace-heading"><strong>Transiciones</strong><span id="tspTraceCount"></span></div><ol id="tspTrace"></ol></div>
+            </div>
           </div>
+
           <div class="algorithm-view" id="hullView">
-            <div class="algorithm-heading"><span class="algo-symbol orange-symbol">⬡</span><div><h3>Convex Hull</h3><p>Envolvente convexa de las bases conquistadas.</p></div></div>
-            <p class="algorithm-copy">Monotonic Chain ordena las bases de izquierda a derecha y arma el borde en dos barridos. Si al agregar un punto el giro no es el correcto, el último punto guardado queda dentro del borde y se retira.</p>
-            <div class="lab-demo-row"><select id="hullSet" aria-label="Conjunto de bases"><option value="all">Todas las bases</option><option value="blue">Bases azules</option><option value="red">Bases rojas</option></select><button class="primary-action" id="hullDemoButton">Ver construcción <b>▶</b></button></div>
-            <div class="hull-stats"><div><span id="hullVerticesLabel">VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
-            <div class="hull-explanation" id="hullExplanation">La envolvente se recalcula cuando cambia el control de una base.</div>
-            <div class="lab-explain" id="hullExplain"></div>
-            <div class="lab-stepper" id="hullStepper">
-              <button type="button" class="step-btn" id="hullPrev" aria-label="Paso anterior">◀</button>
-              <button type="button" class="step-btn wide" id="hullPlay">▶ Reproducir</button>
-              <button type="button" class="step-btn" id="hullNext" aria-label="Paso siguiente">▶</button>
-              <input type="range" id="hullProgress" min="0" max="0" value="0" aria-label="Progreso de los pasos" />
-              <select id="hullSpeed" aria-label="Velocidad"><option value="1400">Velocidad: lenta</option><option value="800" selected>Velocidad: normal</option><option value="300">Velocidad: rápida</option></select>
+            <div class="lab-top">
+              <div class="lab-title"><span class="algo-symbol orange-symbol">CH</span><h3>Convex Hull</h3><button type="button" class="help-dot" data-help="hullHelp" aria-label="Qué hace" aria-expanded="false">?</button></div>
+              <div class="help-pop" id="hullHelp" hidden>
+                <p>Calcula el borde convexo de un conjunto de bases: el perímetro más pequeño que las encierra a todas. Monotonic Chain ordena las bases de izquierda a derecha y arma el borde en dos barridos; si al agregar un punto el giro no es el correcto, el último punto guardado queda dentro y se retira.</p>
+                <ul><li><span class="sw" style="background:#ffc663"></span>Ámbar: cadena de ida →</li><li><span class="sw" style="background:#5da9e8"></span>Azul: cadena de vuelta ←</li><li><span class="sw" style="background:#70e5af"></span>Verde: punto que se agrega</li><li><span class="sw" style="background:#ff7869"></span>Rojo: punto que se retira</li><li><span class="sw" style="background:#ffffff"></span>Blanco: punto que se prueba</li></ul>
+                <small>Complejidad: O(N log N) por el ordenamiento; los dos barridos son O(N).</small>
+              </div>
+              <div class="lab-row two"><select id="hullSet" aria-label="Conjunto de bases"><option value="all">Todas las bases</option><option value="blue">Bases azules</option><option value="red">Bases rojas</option></select><button class="primary-action" id="hullDemoButton">Ver construcción</button></div>
+              <button class="secondary-action lab-wide" id="showHullButton">Mostrar envolventes en el mapa</button>
+              <div class="hull-stats"><div><span id="hullVerticesLabel">VÉRTICES AZULES</span><strong id="hullVertices">—</strong></div><div><span>ÁREA</span><strong id="hullArea">—</strong></div></div>
+              <div class="lab-stepper" id="hullStepper">
+              <button type="button" class="step-btn" id="hullPrev">Anterior</button>
+              <button type="button" class="step-btn wide" id="hullPlay">Reproducir</button>
+              <button type="button" class="step-btn" id="hullNext">Siguiente</button>
+              <input type="range" id="hullProgress" min="0" max="0" value="0" aria-label="Progreso" />
+              <select id="hullSpeed" aria-label="Velocidad"><option value="1400">Lenta</option><option value="800" selected>Normal</option><option value="300">Rápida</option></select>
             </div>
-            <div class="lab-legend"><span style="color:#ffc663">━ cadena de ida →</span><span style="color:#5da9e8">━ cadena de vuelta ←</span><span style="color:#70e5af">◯ se agrega</span><span style="color:#ff7869">◯ se retira</span><span style="color:#ffffff">◯ punto que se prueba</span></div>
-            <div class="trace-box"><div class="trace-heading"><strong>Pasos de Monotonic Chain</strong><span id="hullTraceCount">—</span></div><ol id="hullTrace"><li>Aún no hay pasos que mostrar.</li></ol></div>
-            <button class="secondary-action" id="showHullButton">Mostrar envolventes en el mapa <b>⬡</b></button>
-            <div class="complexity-note"><strong>Complejidad:</strong> O(N log N) por el ordenamiento de puntos; los dos barridos son O(N).</div>
+            </div>
+            <div class="lab-scroll">
+              <div class="lab-explain" id="hullExplain"></div>
+              <div class="trace-box" id="hullTraceBox" hidden><div class="trace-heading"><strong>Pasos</strong><span id="hullTraceCount"></span></div><ol id="hullTrace"></ol></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-content" id="convoyPanel">
+          <div class="lab-head"><h2>Repartir provisiones</h2><button type="button" class="help-dot" data-help="convoyHelp" aria-label="Qué hace" aria-expanded="false">?</button></div>
+          <div class="help-pop" id="convoyHelp" hidden>
+            <p>Marca las bases amigas que quieres abastecer (también puedes tocarlas en el mapa). El juego calcula el mejor orden de entrega con TSP y anima la ruta elegida en el mapa.</p>
+            <p>La ruta económica gasta menos billetes (combustible + peajes); la rápida recorre menos distancia. Cada base abastecida recibe +4 tropas.</p>
+            <ul><li><span class="sw" style="background:#6be0b0"></span>Verde animado: ruta elegida</li><li><span class="sw" style="background:#9fb3c4"></span>Gris punteado: la otra ruta</li><li><span class="sw" style="background:#ffc663"></span>Números: orden de entrega</li></ul>
+          </div>
+          <div class="lab-scroll">
+            <div class="planner-destinations" id="convoyDestinations"></div>
+            <div class="route-options" id="routeOptions"></div>
+          </div>
+          <div class="planner-foot">
+            <div class="planner-wallet" id="plannerWallet">Tu dinero: 46 billetes</div>
+            <button class="primary-action planner-send" id="sendSelectedConvoy" disabled>Enviar carrito de provisiones</button>
+            <button class="text-action" id="closeConvoy">Cancelar y volver a la partida</button>
           </div>
         </section>
       </aside>
@@ -221,21 +261,8 @@
         <div><b>03</b><p><strong>Reparte provisiones.</strong><br>Elige las bases que recibirán provisiones y compara la ruta económica con la rápida. Cada carretera tiene peajes en billetes.</p></div>
         <div><b>04</b><p><strong>Estudia los algoritmos.</strong><br>Abre Algoritmos para ver las consultas del Segment Tree, la ruta TSP y la envolvente Convex Hull.</p></div>
       </div>
-      <div class="help-goal"><strong>Objetivo:</strong> conquista Ironhold, la capital roja ★, antes de que el Dominio Rojo capture Aster, tu capital ★.</div>
+      <div class="help-goal"><strong>Objetivo:</strong> conquista Ironhold, la capital roja, antes de que el Dominio Rojo capture Aster, tu capital.</div>
       <button class="primary-action" id="startPlaying">Entendido, comandante</button>
-    </div>
-  </div>
-  <div class="modal-backdrop" id="convoyModal" hidden>
-    <div class="modal-card convoy-modal" role="dialog" aria-modal="true" aria-labelledby="convoyTitle">
-      <button class="modal-close" id="closeConvoy" aria-label="Cerrar">×</button>
-      <span class="eyebrow">PLANIFICACIÓN LOGÍSTICA · TSP</span>
-      <h2 id="convoyTitle">¿A qué bases enviamos provisiones?</h2>
-      <p class="planner-intro">Marca las bases amigas que quieres abastecer. Los peajes aparecen sobre las carreteras del mapa.</p>
-      <div class="planner-destinations" id="convoyDestinations"></div>
-      <div class="planner-wallet" id="plannerWallet">Tu dinero: 💵 46</div>
-      <div class="route-options" id="routeOptions"></div>
-      <div class="planner-footnote">La ruta económica minimiza los billetes (combustible + peajes). La rápida minimiza la distancia. Ambas las calcula TSP en C++17.</div>
-      <button class="primary-action planner-send" id="sendSelectedConvoy" disabled>🚚 Enviar carrito de provisiones</button>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

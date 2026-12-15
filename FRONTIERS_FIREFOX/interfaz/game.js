@@ -46,7 +46,7 @@ function cpp(command){
   }else if(op==='query')ok=m.consultar(...valores);
   else if(op==='update')ok=m.actualizar_base(...valores);
   else if(op==='nodes')ok=m.nodos();
-  if(ok!==1) throw new Error('Entrada inválida o ruta no disponible en C++: '+command);
+  if(ok!==1) throw new Error('Las bases elegidas no están conectadas por una carretera libre');
   const v=Array.from(new Float64Array(m.memory.buffer,m.obtener_salida(),m.obtener_cantidad()));
   const records=(start,width,fn)=>{const r=[];for(let i=start;i+width<=v.length;i+=width)r.push(fn(...v.slice(i,i+width)));return r;};
   const acciones=['fuera del rango','rango cubierto','dividir segmento','actualizar hoja','descender actualizacion','recalcular ancestro'];
@@ -84,11 +84,11 @@ let selectedConvoy=new Set(), currentTab='operations', currentAlgo='segment', la
 const $=id=>document.getElementById(id);
 
 function resetGame() {
-  stopReplay();convoyAnimation++;motionToken++;busy=false;$('convoyLayer').innerHTML='';$('soldierLayer').innerHTML='';lastUpdateTrace=[];$('battleMessage').textContent='Tu misión: conquista la capital roja ★.';
+  leavePlanner();stopReplay();convoyAnimation++;motionToken++;busy=false;$('convoyLayer').innerHTML='';$('soldierLayer').innerHTML='';lastUpdateTrace=[];$('battleMessage').textContent='Tu misión: conquista la capital roja.';
   tspLab=null;lastLoadedConvoy=null;hullLab=null;renderTspLab();
   segLab=null;renderSegLab();
   bases=BASE_TEMPLATE.map(b=>({...b})); tree=new SegmentTree(bases.map(b=>b.defense)); selectedBaseId=null;sourceId=null;targetId=null;turn=1;supplies=46;enemyMoney=32;actionPoints=2;lastTsp=null;lastSegmentTrace=[];lastQuery=null;routeIds=null;showHulls=true;gameOver=false;logItems=[];routePlans=null;chosenRouteMode=0;convoyPlanning=false;
-  selectedConvoy=new Set([3]);$('convoyModal').hidden=true;
+  selectedConvoy=new Set([3]);
   addLog('Sistema','La Federación Azul inicia operaciones desde Aster.');
   addLog('Inteligencia','Ironhold es la capital roja. El enemigo atacará y reforzará sus fronteras cada turno.');
   initRangeSelects();renderAll();
@@ -102,7 +102,7 @@ function ownerBases(owner){return bases.filter(b=>b.owner===owner);}
 function hullFor(owner){return convexHull(ownerBases(owner));}
 function hullPath(hull){if(hull.length<3)return '';return `M ${hull.map(p=>`${p.x},${p.y}`).join(' L ')} Z`;}
 function syncTree(){bases.forEach((b,i)=>{if(tree.values[i]!==b.defense)tree.update(i,b.defense);});}
-function renderAll(){stopReplay();syncTree();renderMap();renderTop();renderSelected();renderConvoyChoices();renderTree();renderDefenseSummary();renderLog();renderControls();renderHullPanel();if(lastTsp)renderTspPanel();}
+function renderAll(){stopReplay();syncTree();renderMap();renderTop();renderSelected();renderConvoyChoices();renderTree();renderDefenseSummary();renderLog();renderControls();renderHullPanel();if(lastTsp)renderTspPanel();if(convoyPlanning)drawConvoyPreview();}
 function renderTop(){ $('turnValue').textContent=String(turn).padStart(2,'0');$('supplyValue').textContent=`$ ${supplies}`;$('blueTerritory').innerHTML=`${ownerBases('blue').length} <small>/ 8 bases</small>`;$('redTerritory').innerHTML=`${ownerBases('red').length} <small>/ 8 bases</small>`;$('redStatus').textContent=gameOver?(ownerBases('red').length===0?'DERROTADO':`$ ${enemyMoney}`):`$ ${enemyMoney}`;$('apValue').textContent=`${actionPoints} / ${maxAP}`;$('apDots').innerHTML=Array.from({length:maxAP},(_,i)=>`<i class="ap-dot ${i<actionPoints?'active':''}"></i>`).join('');$('phaseLabel').textContent=gameOver?'PARTIDA FINALIZADA':'TU TURNO';$('turnNote').textContent=gameOver?'La partida ha terminado. Inicia una nueva para volver a jugar.':`Te quedan ${actionPoints} puntos de acción.`;}
 function renderMap(){
   const blueHull=hullFor('blue'),redHull=hullFor('red');lastHull={blue:blueHull,red:redHull};
@@ -127,11 +127,16 @@ function renderMap(){
     return `<g class="${cls}" data-base="${b.id}" transform="translate(${b.x} ${b.y})" tabindex="0" role="button" aria-label="${b.name}${b.capital?', CAPITAL':''}, ${b.owner==='blue'?'Azul':'Rojo'}, defensa ${b.defense}"><circle class="node-halo" r="32"/><circle class="node-core" r="23"/>${cap}<text class="node-label" x="0" y="48">${b.name}</text><text class="node-defense" x="0" y="65">🛡 ${b.defense} · ⚔ ${b.troops}</text></g>`;
   }).join('');
   document.querySelectorAll('[data-base]').forEach(el=>{el.addEventListener('click',()=>onBaseClick(Number(el.dataset.base)));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onBaseClick(Number(el.dataset.base));}});});
-  $('mapHint').textContent=gameOver?(ownerBases('blue').some(b=>b.key==='ironhold')?'¡Victoria azul!':'La capital azul cayó.'):(targetId!==null?`Objetivo elegido: ${bases[targetId].name}. Pulsa ATACAR para enviar tus soldados.`:sourceId!==null?`Origen: ${bases[sourceId].name}. Ahora elige una base roja resaltada. ★ = capital.`:'Primero elige una base azul como origen; después elige una roja resaltada. ★ = capital.');
 }
 
 function onBaseClick(id){
-  if(gameOver||busy||convoyPlanning)return;
+  if(gameOver||busy)return;
+  if(convoyPlanning){
+    const base=bases[id];
+    if(base.owner==='blue'&&id!==0){if(selectedConvoy.has(id))selectedConvoy.delete(id);else selectedConvoy.add(id);renderConvoyChoices();calculateRoutePlans();}
+    else showToast(id===0?'Aster es el depósito: de ahí sale el convoy.':'Solo puedes abastecer bases azules.');
+    return;
+  }
   stopReplay();const b=bases[id];
   if(b.owner==='blue'){
     selectedBaseId=id;sourceId=id;targetId=null;
@@ -148,19 +153,20 @@ function onBaseClick(id){
 function renderSelected(){
   const b=selectedBaseId===null?null:bases[selectedBaseId];
   if(!b){$('attackSource').textContent='Origen: —';$('attackTarget').textContent='Objetivo: —';$('selectionReadout').textContent='Elige una base azul de origen';$('selectedType').textContent='—';$('selectedDetails').innerHTML='<div class="empty-selection">Selecciona una base del mapa para consultar sus datos.</div>';return;}
-  $('selectedType').textContent=b.capital?'★ CAPITAL':b.type;
-  $('selectedDetails').innerHTML=`<div class="detail-owner"><span style="color:${b.owner==='blue'?'#78bdff':'#ff8b8b'}">●</span> ${b.owner==='blue'?'Control azul':'Control rojo'} · ${b.capital?'★ CAPITAL NACIONAL':'Instalación estratégica'}</div><div class="detail-grid"><div class="detail-metric"><span>DEFENSA</span><strong>${b.defense}</strong></div><div class="detail-metric"><span>TROPAS</span><strong>${b.troops}</strong></div><div class="detail-metric"><span>COORDENADAS</span><strong>${b.x},${b.y}</strong></div></div>`;
+  $('selectedType').textContent=b.capital?'CAPITAL':b.type;
+  $('selectedDetails').innerHTML=`<div class="detail-owner"><span style="color:${b.owner==='blue'?'#78bdff':'#ff8b8b'}">●</span> ${b.owner==='blue'?'Control azul':'Control rojo'} · ${b.capital?'CAPITAL NACIONAL':'Instalación estratégica'}</div><div class="detail-grid"><div class="detail-metric"><span>DEFENSA</span><strong>${b.defense}</strong></div><div class="detail-metric"><span>TROPAS</span><strong>${b.troops}</strong></div><div class="detail-metric"><span>COORDENADAS</span><strong>${b.x},${b.y}</strong></div></div>`;
   $('attackSource').textContent=`Origen: ${sourceId===null?'—':bases[sourceId].name}`;$('attackTarget').textContent=`Objetivo: ${targetId===null?'—':bases[targetId].name}`;
 }
 function renderControls(){
   const valid=sourceId!==null&&targetId!==null&&bases[sourceId].owner==='blue'&&bases[targetId].owner==='red'&&bases[sourceId].neighbors.includes(targetId);
   const friendly=selectedBaseId!==null&&bases[selectedBaseId].owner==='blue';const locked=busy||gameOver||actionPoints<=0;
-  $('attackButton').hidden=!valid;$('attackButton').disabled=!valid||locked||supplies<8;$('attackButton').textContent=valid?`⚔ Atacar ${bases[targetId].name} · 💵8`:'⚔ Atacar';
-  $('reinforceButton').hidden=!friendly||valid;$('reinforceButton').disabled=!friendly||locked||supplies<7;$('reinforceButton').textContent='✚ Reforzar · 💵7';
+  $('attackButton').disabled=!valid||locked||supplies<8;$('attackButton').textContent=valid?`Atacar ${bases[targetId].name} (8 billetes)`:'Atacar (8 billetes)';
+  $('reinforceButton').disabled=!friendly||locked||supplies<7;$('reinforceButton').textContent='Reforzar (7 billetes)';
   $('convoyButton').disabled=locked||ownerBases('blue').length<2;$('endTurnButton').disabled=busy||gameOver;
-  const destinations=ownerBases('blue').filter(b=>b.id!==0);$('convoyButton').textContent=`🚚 Planificar reparto (${destinations.length})`;
+  $('convoyButton').textContent='Planificar reparto';
+  $('attackButton').title=valid?'':'Elige una base azul de origen y una roja adyacente';$('reinforceButton').title=friendly?'':'Elige una base azul para reforzarla';$('convoyButton').title='Abre el planificador de rutas en el panel lateral';
   $('actionTitle').textContent=gameOver?'Partida finalizada':busy?'Operación en curso…':valid?`Objetivo: ${bases[targetId].name}`:friendly?`Origen: ${bases[selectedBaseId].name}`:'Elige origen y objetivo';
-  $('actionDescription').textContent=gameOver?'Pulsa Nueva partida para volver a jugar.':busy?'Observa las unidades en el mapa.':actionPoints===0?'Sin acciones. Pulsa Siguiente turno.':valid?`Desde ${bases[sourceId].name} · 💵8 billetes · 1 acción`:friendly?'Ahora selecciona una base roja resaltada para atacar. También puedes reforzar esta base.':'Primero selecciona una base azul y luego el objetivo rojo.';
+  $('actionDescription').textContent=gameOver?'Pulsa Nueva partida para volver a jugar.':busy?'Observa las unidades en el mapa.':actionPoints===0?'Sin acciones. Pulsa Siguiente turno.':valid?`Desde ${bases[sourceId].name} · cuesta 8 billetes y 1 acción`:friendly?'Ahora selecciona una base roja resaltada para atacar. También puedes reforzar esta base.':'Primero selecciona una base azul y luego el objetivo rojo.';
 }
 
 function message(text){$('battleMessage').textContent=text;}
@@ -188,7 +194,7 @@ function reinforce(){if(busy||gameOver||selectedBaseId===null||actionPoints<=0||
 function renderConvoyChoices(){
   const owned=ownerBases('blue').filter(b=>b.id!==0);
   for(const id of selectedConvoy)if(!owned.some(b=>b.id===id))selectedConvoy.delete(id);
-  $('convoyDestinations').innerHTML=owned.map(b=>`<label class="destination-choice"><input type="checkbox" data-convoy="${b.id}" ${selectedConvoy.has(b.id)?'checked':''}/><span><strong>${b.name}</strong><small>${b.capital?'Capital':'Base'} · ${b.troops} tropas</small></span><b>+4 ⚔</b></label>`).join('')||'<p class="planner-empty">Conquista otra base para habilitar destinos.</p>';
+  $('convoyDestinations').innerHTML=owned.map(b=>`<label class="destination-choice"><input type="checkbox" data-convoy="${b.id}" ${selectedConvoy.has(b.id)?'checked':''}/><span><strong>${b.name}</strong><small>${b.capital?'Capital':'Base'} · ${b.troops} tropas</small></span><b>+4 tropas</b></label>`).join('')||'<p class="planner-empty">Conquista otra base para habilitar destinos.</p>';
   document.querySelectorAll('[data-convoy]').forEach(input=>input.addEventListener('change',e=>{const id=Number(e.target.dataset.convoy);if(e.target.checked)selectedConvoy.add(id);else selectedConvoy.delete(id);calculateRoutePlans();}));
 }
 function makeRoutePlan(destinations,mode){
@@ -207,11 +213,11 @@ function makeRoutePlan(destinations,mode){
 }
 function calculateRoutePlans(){
   const destinations=[...selectedConvoy].filter(id=>bases[id]&&bases[id].owner==='blue').sort((a,b)=>a-b);
-  if(!destinations.length){routePlans=null;$('routeOptions').innerHTML='<div class="planner-empty">Selecciona al menos una base amiga para repartir provisiones.</div>';$('sendSelectedConvoy').disabled=true;return;}
+  if(!destinations.length){routePlans=null;$('routeOptions').innerHTML='<div class="planner-empty">Selecciona al menos una base amiga para repartir provisiones.</div>';$('sendSelectedConvoy').disabled=true;drawConvoyPreview();return;}
   try{
     routePlans={economy:makeRoutePlan(destinations,0),fast:makeRoutePlan(destinations,1)};
     renderRouteOptions();
-  }catch(e){routePlans=null;$('routeOptions').innerHTML=`<div class="planner-empty">No existe una ruta terrestre disponible: ${escapeHtml(e.message)}</div>`;$('sendSelectedConvoy').disabled=true;}
+  }catch(e){routePlans=null;$('routeOptions').innerHTML=`<div class="planner-empty">No existe una ruta terrestre disponible: ${escapeHtml(e.message)}</div>`;$('sendSelectedConvoy').disabled=true;drawConvoyPreview();}
 }
 function renderRouteOptions(){
   if(!routePlans)return;
@@ -220,34 +226,84 @@ function renderRouteOptions(){
     const active=chosenRouteMode===plan.mode;
     const label=plan.mode===0?'MÁS ECONÓMICA':'MÁS RÁPIDA';
     const route=plan.routeIds.map(id=>bases[id].name).join(' → ');
-    const legs=plan.legs.map(l=>`<span>${bases[l.from].name} → ${bases[l.to].name}: <b>💵${l.money}</b> (peaje ${l.toll})</span>`).join('');
-    return `<button type="button" class="route-option ${active?'chosen':''}" data-route-mode="${plan.mode}"><span class="route-option-head"><b>${label}</b><strong>💵 ${plan.moneyCost}</strong></span><span class="route-option-path">${route}</span><span class="route-option-meta">🛣 Peajes $${plan.tollCost} · ⛽ Combustible $${plan.fuelCost} · ${Math.round(plan.distance)} km</span><span class="route-option-legs">${legs}</span><span class="route-pick">${active?'✓ Ruta seleccionada':'Elegir esta ruta'}</span></button>`;
+    const legs=plan.legs.map(l=>`<span>${bases[l.from].name} → ${bases[l.to].name}: <b>${l.money} billetes</b> (peaje ${l.toll})</span>`).join('');
+    return `<button type="button" class="route-option ${active?'chosen':''}" data-route-mode="${plan.mode}"><span class="route-option-head"><b>${label}</b><strong>${plan.moneyCost} billetes</strong></span><span class="route-option-path">${route}</span><span class="route-option-meta">Peajes $${plan.tollCost} · Combustible $${plan.fuelCost} · ${Math.round(plan.distance)} km</span><span class="route-option-legs">${legs}</span><span class="route-pick">${active?'Ruta seleccionada':'Elegir esta ruta'}</span></button>`;
   }).join('');
   document.querySelectorAll('[data-route-mode]').forEach(btn=>btn.addEventListener('click',()=>{chosenRouteMode=Number(btn.dataset.routeMode);renderRouteOptions();renderMap();}));
   const plan=routePlans[chosenRouteMode===0?'economy':'fast'];
   $('sendSelectedConvoy').disabled=!plan||supplies<plan.moneyCost||actionPoints<=0||busy;
-  $('plannerWallet').textContent=`Tu dinero: 💵 ${supplies} · Coste: 💵 ${plan.moneyCost}`;
+  $('plannerWallet').textContent=`Tu dinero: ${supplies} billetes · Costo: ${plan.moneyCost} billetes`;
   $('plannerWallet').classList.toggle('insufficient',supplies<plan.moneyCost);
+  drawConvoyPreview();
 }
 function openConvoyPlanner(){
   if(busy||gameOver||actionPoints<=0||ownerBases('blue').length<2)return;
-  stopReplay();convoyPlanning=true;routeIds=null;const owned=new Set(ownerBases('blue').filter(b=>b.id!==0).map(b=>b.id));selectedConvoy=new Set([...selectedConvoy].filter(id=>owned.has(id)));if(!selectedConvoy.size)selectedConvoy.add(owned.has(3)?3:[...owned][0]);chosenRouteMode=0;
-  renderConvoyChoices();$('convoyModal').hidden=false;renderMap();calculateRoutePlans();
+  stopReplay();if(!convoyPlanning)plannerPrevTab=currentTab==='convoy'?'operations':currentTab;convoyPlanning=true;routeIds=null;const owned=new Set(ownerBases('blue').filter(b=>b.id!==0).map(b=>b.id));selectedConvoy=new Set([...selectedConvoy].filter(id=>owned.has(id)));if(!selectedConvoy.size)selectedConvoy.add(owned.has(3)?3:[...owned][0]);chosenRouteMode=0;
+  switchTab('convoy');renderConvoyChoices();renderMap();calculateRoutePlans();
 }
-function closeConvoyPlanner(){convoyPlanning=false;$('convoyModal').hidden=true;renderMap();}
+function closeConvoyPlanner(){convoyPlanning=false;stopConvoyPreview();switchTab(plannerPrevTab==='algorithms'?'algorithms':'operations');renderMap();}
+function leavePlanner(){if(convoyPlanning)closeConvoyPlanner();}
+
+// ===== Planificador en el panel lateral: la ruta elegida se anima en el mapa =====
+let plannerPrevTab='operations', previewToken=0, previewActive=false;
+function stopConvoyPreview(){
+  previewToken++;
+  if(previewActive){previewActive=false;$('convoyLayer').innerHTML='';}
+  if($('traceLayer'))$('traceLayer').innerHTML='';
+}
+function drawConvoyPreview(){
+  const token=++previewToken,layer=$('traceLayer');
+  if(previewActive){previewActive=false;$('convoyLayer').innerHTML='';}
+  if(!layer)return;
+  if(!convoyPlanning){layer.innerHTML='';return;}
+  const plan=routePlans?routePlans[chosenRouteMode===0?'economy':'fast']:null;
+  const alt=routePlans?routePlans[chosenRouteMode===0?'fast':'economy']:null;
+  const line=ids=>ids.map(id=>`${bases[id].x},${bases[id].y}`).join(' ');
+  let out='';
+  if(plan&&alt&&alt.routeIds.join()!==plan.routeIds.join())out+=`<polyline class="preview-alt" points="${line(alt.routeIds)}"/>`;
+  if(plan)out+=`<polyline class="preview-glow" points="${line(plan.routeIds)}"/><polyline class="preview-route" points="${line(plan.routeIds)}"/>`;
+  [...selectedConvoy].filter(id=>bases[id]&&bases[id].owner==='blue').forEach(id=>{out+=`<circle class="preview-ring" cx="${bases[id].x}" cy="${bases[id].y}" r="40"/>`;});
+  const specs=[];
+  if(plan){
+    plan.routeOrder.slice(1,-1).forEach((id,k)=>{const b=bases[id];out+=`<circle cx="${b.x+34}" cy="${b.y-34}" r="12" fill="#09111e" stroke="#ffc663" stroke-width="2.5"/><text x="${b.x+34}" y="${b.y-29}" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">${k+1}</text>`;});
+    plan.legs.forEach(l=>{const m=tspPathMid(l.path.map(id=>bases[id]));specs.push({x:m.x,y:m.y,text:`💵 ${l.money}`,color:'#6be0b0'});});
+  }
+  layer.innerHTML=out+segPlaceTags(specs,true);
+  if(plan&&plan.routeIds.length>1)runConvoyPreviewTruck(plan,token);
+}
+function runConvoyPreviewTruck(plan,token){
+  previewActive=true;
+  const pts=plan.routeIds.map(id=>bases[id]),seg=[],dests=new Set(plan.destinationIds),layer=$('convoyLayer');
+  let total=0;
+  for(let i=0;i<pts.length-1;i++){const d=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y);seg.push(d);total+=d;}
+  const speed=170,pause=700;let start=null;
+  function frame(now){
+    if(token!==previewToken)return;
+    if(start===null)start=now;
+    const t=(now-start)%(total/speed*1000+pause),dist=Math.min(total,t/1000*speed);
+    let acc=0,i=0;
+    while(i<seg.length-1&&acc+seg[i]<dist){acc+=seg[i];i++;}
+    const f=seg[i]?Math.min(1,(dist-acc)/seg[i]):1,a=pts[i],b=pts[i+1],x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f;
+    let html=truckSvg(x,y,b.x>=a.x?1:-1,'VISTA PREVIA');
+    for(const id of dests)if(Math.hypot(bases[id].x-x,bases[id].y-y)<42)html+=`<text class="delivery-label" x="${bases[id].x}" y="${bases[id].y-52}">ENTREGA ✓</text>`;
+    layer.innerHTML=html;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 function sendConvoy(){
   if(busy||gameOver||actionPoints<=0||!routePlans)return;
   const plan=routePlans[chosenRouteMode===0?'economy':'fast'];
   if(!plan||!plan.destinationIds.length)return;
-  if(supplies<plan.moneyCost){showToast(`Necesitas 💵 ${plan.moneyCost}; tienes ${supplies}.`);return;}
+  if(supplies<plan.moneyCost){showToast(`Necesitas ${plan.moneyCost} billetes; tienes ${supplies}.`);return;}
   stopReplay();supplies-=plan.moneyCost;actionPoints--;lastTsp={...plan,distance:plan.distance};routeIds=plan.routeIds.slice();
   const destinations=new Set(plan.destinationIds),delivered=new Set();closeConvoyPlanner();setBusy(true);renderTop();renderTspPanel();renderMap();
-  message(`Carrito en camino por la ruta ${plan.mode===0?'económica':'rápida'}: 💵 ${plan.moneyCost} (${plan.tollCost} en peajes).`);
+  message(`Carrito en camino por la ruta ${plan.mode===0?'económica':'rápida'}: ${plan.moneyCost} billetes (${plan.tollCost} en peajes).`);
   animateConvoy(plan.routeIds,id=>{
     if(!destinations.has(id)||delivered.has(id))return;
     delivered.add(id);const b=bases[id];b.troops=Math.min(45,b.troops+4);updateBaseDefense(b,b.defense+3);renderMap();renderTop();
     message(`${b.name} recibió provisiones: +4 tropas y +3 defensa.`);
-  },()=>{addLog('Azul',`Convoy completado: ${delivered.size} entregas · ${plan.mode===0?'ruta económica':'ruta rápida'} · 💵 ${plan.moneyCost}.`);setBusy(false);afterPlayerAction();message(`¡Reparto completado! Se gastaron 💵 ${plan.moneyCost}, incluidos 💵 ${plan.tollCost} de peajes.`);});
+  },()=>{addLog('Azul',`Convoy completado: ${delivered.size} entregas · ${plan.mode===0?'ruta económica':'ruta rápida'} · ${plan.moneyCost} billetes.`);setBusy(false);afterPlayerAction();message(`¡Reparto completado! Se gastaron ${plan.moneyCost} billetes, incluidos ${plan.tollCost} billetes de peajes.`);});
 }
 
 // Animación visual: los cálculos TSP y las actualizaciones de defensa siguen en C++.
@@ -309,8 +365,8 @@ function endTurn(){
     setBusy(false);
     if(gameOver){renderAll();return;}
     turn++;supplies=Math.min(110,supplies+18);actionPoints=maxAP;sourceId=null;targetId=null;selectedBaseId=null;routeIds=null;
-    addLog('Sistema',`Comienza el turno ${turn}. Ingresan 💵18 billetes.`);
-    renderAll();message(`Turno ${turn}: recibes 💵18. El Dominio Rojo también recibe presupuesto.`);
+    addLog('Sistema',`Comienza el turno ${turn}. Ingresan 18 billetes.`);
+    renderAll();message(`Turno ${turn}: recibes 18 billetes. El Dominio Rojo también recibe presupuesto.`);
   });
 }
 function finishGame(won){gameOver=true;message(won?'¡VICTORIA! Conquistaste Ironhold.':'DERROTA: Aster ha caído.');actionPoints=0;renderAll();$('phaseLabel').textContent=won?'VICTORIA AZUL':'DERROTA AZUL';showToast(won?'¡Victoria! Ironhold ha sido conquistada.':'La capital Aster ha caído.');addLog('Sistema',won?'La Federación Azul domina el archipiélago.':'El Dominio Rojo ha capturado Aster.');renderLog();}
@@ -330,14 +386,14 @@ function segSpan(l,r){return l===r?`la base ${l} (${bases[l].name})`:`las bases 
 function labStepper(prefix,getLab,render,draw){
   const el=s=>$(prefix+s);
   const api={
-    pause(){const L=getLab();if(L&&L.timer){clearInterval(L.timer);L.timer=null;if(el('Play'))el('Play').textContent='▶ Reproducir';}},
+    pause(){const L=getLab();if(L&&L.timer){clearInterval(L.timer);L.timer=null;if(el('Play'))el('Play').textContent='Reproducir';}},
     go(i){const L=getLab();if(!L)return;L.i=Math.max(0,Math.min(L.steps.length-1,i));render();draw();},
     play(){
       const L=getLab();if(!L)return;
       if(L.timer){api.pause();return;}
       if(L.i>=L.steps.length-1)api.go(0);
       L.timer=setInterval(()=>{const M=getLab();if(!M||M.i>=M.steps.length-1){api.pause();return;}api.go(M.i+1);},Number(el('Speed').value));
-      el('Play').textContent='⏸ Pausar';
+      el('Play').textContent='Pausar';
     },
     wire(){
       el('Play').addEventListener('click',api.play);
@@ -349,8 +405,75 @@ function labStepper(prefix,getLab,render,draw){
   };
   return api;
 }
-const segStepper=labStepper('seg',()=>segLab,()=>renderSegLab(),()=>renderTree());
-function segInvalidate(){segStepper.pause();segLab=null;renderSegLab();renderTree();}
+const segStepper=labStepper('seg',()=>segLab,()=>renderSegLab(),()=>{renderTree();drawSegMap();});
+// Cada nodo del árbol es un grupo de bases [l,r]: se dibuja sobre el mapa con anillos, líneas al centro y etiquetas.
+function segGroup(l,r){
+  const ids=[];for(let k=l;k<=r;k++)ids.push(k);
+  const cx=ids.reduce((a,k)=>a+bases[k].x,0)/ids.length,cy=ids.reduce((a,k)=>a+bases[k].y,0)/ids.length;
+  return l===r?{ids,x:bases[l].x,y:bases[l].y-62}:{ids,x:cx,y:cy};
+}
+function segMapRing(k,r,color,w,dash){return `<circle cx="${bases[k].x}" cy="${bases[k].y}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}"${dash?` stroke-dasharray="${dash}"`:''}/>`;}
+function segMapTag(x,y,text,color){
+  const w=Math.max(46,text.length*9+18);
+  return `<rect x="${x-w/2}" y="${y-14}" width="${w}" height="28" rx="9" fill="#09111e" stroke="${color}" stroke-width="2.5"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">${text}</text>`;
+}
+function segPlaceTags(specs,withTolls){
+  // prueba posiciones alternativas y elige la que menos tapa nombres/defensas de bases y otras etiquetas
+  const zones=bases.map(b=>({x1:b.x-70,x2:b.x+70,y1:b.y-(b.capital?66:40),y2:b.y+72})),placed=[];
+  if(withTolls)for(const road of ROAD_TOLLS){
+    const a=bases[road.a],b=bases[road.b],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,mx=(a.x+b.x)/2-dy/len*13,my=(a.y+b.y)/2+dx/len*13;
+    zones.push({x1:mx-16,x2:mx+16,y1:my-16,y2:my+16});
+  }
+  const offsets=[[0,0],[0,-50],[0,50],[-100,0],[100,0],[0,-95],[0,95],[-100,-50],[100,-50],[-100,50],[100,50]];
+  const order=specs.map((s,k)=>k).sort((a,b)=>(specs[b].cur?1:0)-(specs[a].cur?1:0));
+  const pos=[];
+  for(const k of order){
+    const s=specs[k],w=Math.max(46,s.text.length*9+18),h=28;let best=null;
+    for(const [dx,dy] of offsets){
+      const r={x1:s.x+dx-w/2,x2:s.x+dx+w/2,y1:s.y+dy-h/2,y2:s.y+dy+h/2};let sc=0;
+      for(const z of zones.concat(placed))sc+=Math.max(0,Math.min(r.x2,z.x2)-Math.max(r.x1,z.x1))*Math.max(0,Math.min(r.y2,z.y2)-Math.max(r.y1,z.y1));
+      if(r.x1<55||r.x2>945||r.y1<68||r.y2>508)sc+=1e7;
+      if(!best||sc<best.sc)best={sc,dx,dy,r};
+    }
+    placed.push(best.r);pos[k]={x:s.x+best.dx,y:s.y+best.dy};
+  }
+  const lines=specs.map((s,k)=>(s.ids||[]).map(b=>`<line x1="${bases[b].x}" y1="${bases[b].y}" x2="${pos[k].x}" y2="${pos[k].y}" stroke="${s.color}" stroke-width="3" opacity="${s.cur?.7:.45}"/>`).join('')).join('');
+  return lines+specs.map((s,k)=>segMapTag(pos[k].x,pos[k].y,s.text,s.color)).join('');
+}
+function drawSegMap(){
+  const L=segLab,layer=$('traceLayer');
+  if(!L||!layer)return;
+  const s=L.steps[L.i],color={'fuera del rango':'#8298ad','rango cubierto':'#70e5af','dividir segmento':'#5da9e8','descender actualizacion':'#5da9e8','actualizar hoja':'#f1c16c','recalcular ancestro':'#f1c16c'};
+  const curNode=s.final?null:s.node;
+  let rings='';const specs=[];
+  // objetivo: rango consultado (consulta) o base que se actualiza (actualización)
+  (L.kind==='query'?segGroup(L.l,L.r).ids:[L.pos]).forEach(k=>{rings+=segMapRing(k,46,'#f1c16c',2,'4 6');});
+  for(let k=0;k<=L.i;k++){
+    const t=L.steps[k];
+    if(t.action==='rango cubierto'){
+      const gr=segGroup(t.l,t.r);
+      gr.ids.forEach(b=>{rings+=segMapRing(b,36,'#70e5af',4);});
+      if(t.node!==curNode)specs.push({x:gr.x,y:gr.y,text:`Σ ${t.sum}`,color:'#70e5af',ids:gr.ids});
+    }
+    if(t.action==='actualizar hoja'&&t.node!==curNode){
+      rings+=segMapRing(t.l,36,'#f1c16c',4);
+      specs.push({x:bases[t.l].x,y:bases[t.l].y-62,text:L.oldVal!==undefined?`🛡 ${L.oldVal} → ${t.sum}`:`🛡 ${t.sum}`,color:'#f1c16c',ids:[t.l]});
+    }
+  }
+  if(!s.final){
+    const gr=segGroup(s.l,s.r),c=color[s.action]||'#ffffff';
+    gr.ids.forEach(b=>{
+      rings+=segMapRing(b,36,c,5,s.action==='fuera del rango'?'8 6':'')+segMapRing(b,43,'#ffffff',2);
+    });
+    const node=`[${s.l},${s.r}]`;
+    const text={'fuera del rango':`${node} fuera ✗`,'rango cubierto':`${node} usado · Σ ${s.sum}`,'dividir segmento':`${node} dividir`,'descender actualizacion':`${node} bajando`,
+      'actualizar hoja':L.oldVal!==undefined?`🛡 ${L.oldVal} → ${s.sum}`:`🛡 ${s.sum}`,'recalcular ancestro':`${node} Σ ${s.sum}`}[s.action];
+    specs.push({x:gr.x,y:gr.y,text,color:c,cur:true,ids:gr.ids});
+  }
+  if($('hullLayer'))$('hullLayer').innerHTML='';
+  layer.innerHTML=rings+segPlaceTags(specs);
+}
+function segInvalidate(){segStepper.pause();segLab=null;renderSegLab();renderTree();if($('traceLayer'))$('traceLayer').innerHTML='';}
 function segAccum(L,i){let sum=0,min=SEG_INF,count=0;for(let k=0;k<=i;k++){const s=L.steps[k];if(s.action==='rango cubierto'){sum+=s.sum;min=Math.min(min,s.min);count++;}}return {sum,min,count};}
 function segDisplayNodes(L){
   const over=new Map();
@@ -384,12 +507,12 @@ function segStepLabel(L,s){
   if(s.final)return L.kind==='query'?'Resultado':'Listo';
   const node=`[${s.l},${s.r}]`;
   switch(s.action){
-    case 'fuera del rango':return `${node} fuera ✗`;
-    case 'rango cubierto':return `${node} usado ✓ · suma ${s.sum}`;
-    case 'dividir segmento':return `${node} dividir ↧`;
-    case 'descender actualizacion':return `${node} bajar ↧`;
-    case 'actualizar hoja':return `hoja ${node} ✎ → ${s.sum}`;
-    case 'recalcular ancestro':return `${node} recalcular ↥ · suma ${s.sum}`;
+    case 'fuera del rango':return `${node} fuera`;
+    case 'rango cubierto':return `${node} usado · suma ${s.sum}`;
+    case 'dividir segmento':return `${node} dividir`;
+    case 'descender actualizacion':return `${node} bajar`;
+    case 'actualizar hoja':return `hoja ${node} → ${s.sum}`;
+    case 'recalcular ancestro':return `${node} recalcular · suma ${s.sum}`;
   }
   return node;
 }
@@ -399,9 +522,9 @@ function renderSegLab(){
   if(!L){
     $('rangeSumLabel').textContent='SUMA DEL RANGO';$('rangeMinLabel').textContent='MÍNIMO';
     $('rangeSum').textContent='—';$('rangeMin').textContent='—';$('segSource').textContent='';
-    $('segmentTraceCount').textContent='Sin ejecutar';$('segmentTrace').innerHTML='<li>Aún no hay pasos que mostrar.</li>';
-    $('segPlay').textContent='▶ Reproducir';$('segProgress').max=0;$('segProgress').value=0;
-    $('segExplain').innerHTML='Pulsa <b>«Ver ejemplo»</b>, elige un rango y consúltalo, o prueba a actualizar la defensa de una base para ver qué nodos se usan.';
+    $('segmentTraceCount').textContent='';$('segmentTrace').innerHTML='';$('segTraceBox').hidden=true;
+    $('segPlay').textContent='Reproducir';$('segProgress').max=0;$('segProgress').value=0;
+    $('segExplain').innerHTML='';
     return;
   }
   const n=L.steps.length,s=L.steps[L.i];
@@ -409,16 +532,16 @@ function renderSegLab(){
     const a=segAccum(L,L.i);
     $('rangeSumLabel').textContent='SUMA DEL RANGO';$('rangeMinLabel').textContent='MÍNIMO';
     $('rangeSum').textContent=a.count?a.sum:'—';$('rangeMin').textContent=a.count?a.min:'—';
-    $('segSource').textContent=`Consulta del rango ${L.l}–${L.r} · mira el árbol: cada color es una decisión`;
+    $('segSource').textContent=`Consulta del rango ${L.l}–${L.r} · en el mapa, cada grupo de bases es un nodo del árbol`;
   }else{
     const root=segDisplayNodes(L).find(x=>x.node===1);
     $('rangeSumLabel').textContent='RAÍZ · SUMA TOTAL';$('rangeMinLabel').textContent='RAÍZ · MÍNIMO';
     $('rangeSum').textContent=root?root.sum:'—';$('rangeMin').textContent=root?root.min:'—';
-    $('segSource').textContent=L.source==='demo'?`Ejemplo: ${bases[L.pos].name} → defensa ${L.newVal} (no cambia la partida)`:'Última actualización de la partida';
+    $('segSource').textContent=L.source==='demo'?`Ejemplo: ${bases[L.pos].name} → defensa ${L.newVal} (no cambia la partida) · mira el mapa y el árbol`:'Última actualización de la partida';
   }
-  $('segmentTraceCount').textContent=`Paso ${L.i+1}/${n}`;
+  $('segTraceBox').hidden=false;$('segmentTraceCount').textContent=`Paso ${L.i+1}/${n}`;
   $('segProgress').max=n-1;$('segProgress').value=L.i;
-  $('segPlay').textContent=L.timer?'⏸ Pausar':'▶ Reproducir';
+  $('segPlay').textContent=L.timer?'Pausar':'Reproducir';
   $('segPrev').disabled=L.i<=0;$('segNext').disabled=L.i>=n-1;
   $('segExplain').innerHTML=segStepText(L,s);
   $('segmentTrace').innerHTML=L.steps.map((x,k)=>`<li data-step="${k}" class="${k===L.i?'current':''}">${segStepLabel(L,x)}</li>`).join('');
@@ -467,6 +590,17 @@ function playGameUpdate(){
   const leaf=lastUpdateTrace.find(s=>s.action==='actualizar hoja');
   loadSegLab('update',lastUpdateTrace,{pos:leaf?leaf.l:0,source:'game'});
   segStepper.go(0);segStepper.play();
+}
+function wireHelp(){
+  document.addEventListener('click',e=>{
+    const dot=e.target.closest('.help-dot'),inside=e.target.closest('.help-pop');
+    document.querySelectorAll('.help-pop').forEach(pop=>{
+      if(dot&&pop.id===dot.dataset.help)pop.hidden=!pop.hidden;
+      else if(!inside)pop.hidden=true;
+    });
+    document.querySelectorAll('.help-dot').forEach(b=>{const pop=$(b.dataset.help);b.setAttribute('aria-expanded',String(!!pop&&!pop.hidden));});
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.help-pop').forEach(pop=>{pop.hidden=true;});});
 }
 function wireSegLab(){
   $('segDemoButton').addEventListener('click',startSegDemo);
@@ -529,19 +663,19 @@ function renderHullLab(){
     const blue=lastHull&&lastHull.blue,red=lastHull&&lastHull.red;
     $('hullVerticesLabel').textContent='VÉRTICES AZULES';
     $('hullVertices').textContent=blue?blue.hull.length:'—';$('hullArea').textContent=blue?blue.area.toFixed(0)+' u²':'—';
-    $('hullExplanation').textContent=blue?`Azul: ${blue.hull.map(p=>p.name).join(' · ')||'sin puntos'}. Rojo: ${red.hull.map(p=>p.name).join(' · ')||'sin puntos'}. La envolvente representa el perímetro convexo de las bases controladas.`:'';
-    $('hullTraceCount').textContent='—';$('hullTrace').innerHTML='<li>Aún no hay pasos que mostrar.</li>';
-    $('hullPlay').textContent='▶ Reproducir';$('hullProgress').max=0;$('hullProgress').value=0;
-    $('hullExplain').innerHTML='Pulsa <b>«Ver construcción»</b> para ver cómo Monotonic Chain arma el borde paso a paso sobre el mapa.';
+    
+    $('hullTraceCount').textContent='';$('hullTrace').innerHTML='';$('hullTraceBox').hidden=true;
+    $('hullPlay').textContent='Reproducir';$('hullProgress').max=0;$('hullProgress').value=0;
+    $('hullExplain').innerHTML='';
     return;
   }
   const n=L.steps.length,s=L.steps[L.i];
   $('hullVerticesLabel').textContent='VÉRTICES DE LA ENVOLVENTE';
   $('hullVertices').textContent=s.final?L.result.hull.length:'—';$('hullArea').textContent=s.final?L.result.area.toFixed(0)+' u²':'—';
-  $('hullExplanation').textContent=`Conjunto: ${L.label} (${L.points} puntos). Mira el mapa: cada paso se dibuja ahí.`;
-  $('hullTraceCount').textContent=`Paso ${L.i+1}/${n}`;
+  
+  $('hullTraceBox').hidden=false;$('hullTraceCount').textContent=`Paso ${L.i+1}/${n}`;
   $('hullProgress').max=n-1;$('hullProgress').value=L.i;
-  $('hullPlay').textContent=L.timer?'⏸ Pausar':'▶ Reproducir';
+  $('hullPlay').textContent=L.timer?'Pausar':'Reproducir';
   $('hullPrev').disabled=L.i<=0;$('hullNext').disabled=L.i>=n-1;
   $('hullExplain').innerHTML=hullStepText(L,s);
   $('hullTrace').innerHTML=L.steps.map((x,k)=>`<li data-step="${k}" class="${k===L.i?'current':''}">${hullStepLabel(x)}</li>`).join('');
@@ -553,7 +687,7 @@ function drawHullStep(){
   if(!L||!layer)return;
   const s=L.steps[L.i],line=pts=>pts.map(q=>`${q.x},${q.y}`).join(' ');
   let out='';
-  if(s.final&&L.result.hull.length>=3)out+=`<polygon points="${line(L.result.hull)}" fill="#70e5af22" stroke="#70e5af" stroke-width="8" stroke-linejoin="round"/>`;
+  if(s.final&&L.result.hull.length>=3)out+=`<polygon points="${line(L.result.hull)}" fill="#70e5af" fill-opacity=".14" stroke="#70e5af" stroke-width="8" stroke-linejoin="round"/>`;
   else for(const part of ['ida','vuelta'])if(s.snap[part].length>1)out+=`<polyline points="${line(s.snap[part])}" fill="none" stroke="${HULL_COLORS[part]}" stroke-width="6" stroke-linejoin="round"/>`;
   if(!s.intro&&!s.final){
     const color=s.add?'#70e5af':'#ff7869';
@@ -581,49 +715,83 @@ function wireHullLab(){
 }
 // ===== Laboratorio TSP: ejemplo, explicación paso a paso y controles =====
 // Los pasos (estado, desde, hacia, costo, mejora) los calcula C++; aquí solo se explican y dibujan.
-function tspUnit(plan,c){return Number(c.toFixed(1))+(plan.mode===0?' 💵':' km');}
+function tspUnit(plan,c,onMap){return Number(c.toFixed(1))+(plan.mode===0?(onMap?' 💵':' billetes'):' km');}
 function tspNames(L,mask){return L.ids.map((id,p)=>mask&(1<<p)?bases[id].name:null).filter(Boolean).join(', ');}
 function loadTspLab(plan,source){
   tspPause();
   const best=new Map();
   const steps=plan.trace.map(s=>{const key=s.mask+':'+s.to,prev=best.has(key)?best.get(key):null;if(s.improved)best.set(key,s.cost);return {...s,prev};});
   steps.push({final:true});
-  tspLab={plan,steps,source,ids:[0,...plan.destinationIds],i:0,timer:null};
+  const ids=[0,...plan.destinationIds],legs={};
+  for(const a of ids)for(const b of ids)if(a!==b){try{legs[a+'-'+b]=solveLeg(a,b,plan.mode);}catch(e){}}
+  tspLab={plan,steps,source,ids,legs,i:0,timer:null};
   renderTspLab();
 }
 function tspStepText(L,s){
   const plan=L.plan,nm=p=>bases[L.ids[p]].name;
   if(s.final)return `<b>Cierre.</b> Con todas las bases visitadas se elige el estado que, al volver a ${nm(0)}, sale más barato.<br><b>Ruta óptima:</b> ${plan.routeOrder.map(id=>bases[id].name).join(' → ')} · total ${tspUnit(plan,plan.score)}.`;
   const before=s.mask^(1<<s.to);
-  const head=`<b>Estoy en ${nm(s.from)}</b> y ya visité {${tspNames(L,before)}}. Pruebo ir a <b>${nm(s.to)}</b>: costo acumulado <b>${tspUnit(plan,s.cost)}</b>.`;
+  const leg=L.legs[L.ids[s.from]+'-'+L.ids[s.to]],legCost=leg?(plan.mode===0?leg.money:leg.distance):null;
+  const road=leg?` Carretera: ${leg.path.map(id=>bases[id].name).join(' → ')} (tramo <b>${tspUnit(plan,legCost)}</b>${plan.mode===0&&leg.toll?`, con peajes $${leg.toll}`:''}).`:'';
+  const head=`<b>Estoy en ${nm(s.from)}</b> y ya visité {${tspNames(L,before)}}. Pruebo ir a <b>${nm(s.to)}</b>:${road} Costo acumulado: <b>${tspUnit(plan,s.cost)}</b>.`;
   const verdict=s.improved
-    ?(s.prev===null?`✓ Primera forma de llegar a ${nm(s.to)} habiendo visitado {${tspNames(L,s.mask)}}: se guarda.`:`✓ Mejora el mejor camino conocido (${tspUnit(plan,s.prev)}): se guarda.`)
-    :`✗ Ya había un camino mejor (${tspUnit(plan,s.prev)}): se descarta.`;
+    ?(s.prev===null?`Primera forma de llegar a ${nm(s.to)} habiendo visitado {${tspNames(L,s.mask)}}: se guarda.`:`Mejora el mejor camino conocido (${tspUnit(plan,s.prev)}): se guarda.`)
+    :`Ya había un camino mejor (${tspUnit(plan,s.prev)}): se descarta.`;
   return head+'<br>'+verdict;
+}
+function renderTspMatrix(){
+  const L=tspLab,el=$('tspMatrix');
+  if(!L){el.innerHTML='';el.hidden=true;$('tspMatrixTitle').hidden=true;return;}
+  el.hidden=false;$('tspMatrixTitle').hidden=false;
+  const s=L.steps[L.i],cur=s.final?null:[L.ids[s.from],L.ids[s.to]],code=id=>bases[id].name.slice(0,3).toUpperCase();
+  const cost=(a,b)=>{const l=L.legs[a+'-'+b];return l?Number((L.plan.mode===0?l.money:l.distance).toFixed(1)):'∞';};
+  el.innerHTML=`<table><tr><th></th>${L.ids.map(b=>`<th title="${bases[b].name}">${code(b)}</th>`).join('')}</tr>`+
+    L.ids.map(a=>`<tr><th title="${bases[a].name}">${code(a)}</th>${L.ids.map(b=>a===b?'<td class="self">—</td>':`<td class="${cur&&cur[0]===a&&cur[1]===b?'cur '+(s.improved?'':'bad'):''}">${cost(a,b)}</td>`).join('')}</tr>`).join('')+
+    `</table>`;
 }
 function renderTspLab(){
   const L=tspLab;
   ['tspPrev','tspNext','tspPlay','tspProgress'].forEach(id=>{$(id).disabled=!L;});
+  renderTspMatrix();
   if(!L){
-    $('tspDistance').textContent='—';$('tspRouteText').textContent='Pulsa «Ver ejemplo» o envía un convoy para calcular una ruta.';$('tspSource').textContent='';
-    $('tspTraceCount').textContent='—';$('tspTrace').innerHTML='<li>Aún no hay pasos que mostrar.</li>';$('tspPlay').textContent='▶ Reproducir';
+    $('tspDistance').textContent='—';$('tspRouteText').textContent='';$('tspSource').textContent='';
+    $('tspTraceCount').textContent='';$('tspTrace').innerHTML='';$('tspTraceBox').hidden=true;$('tspPlay').textContent='Reproducir';
     $('tspProgress').max=0;$('tspProgress').value=0;
-    $('tspExplain').innerHTML='Pulsa <b>«Ver ejemplo»</b> para ver cómo Held-Karp decide el orden de visita. También se llena solo cuando envías un convoy.';
+    $('tspExplain').innerHTML='';
     return;
   }
   const plan=L.plan,n=L.steps.length;
-  $('tspDistance').textContent=`💵 ${plan.moneyCost} billetes`;
+  $('tspDistance').textContent=`${plan.moneyCost} billetes`;
   $('tspRouteText').textContent=plan.routeIds.map(id=>bases[id].name).join(' → ')+` · peajes $${plan.tollCost} · ${Math.round(plan.distance)} km`;
   $('tspSource').textContent=(L.source==='demo'?'Ejemplo':'Último convoy enviado')+` · ruta ${plan.mode===0?'económica':'rápida'} · mira el mapa para ver cada paso`;
-  $('tspTraceCount').textContent=`Paso ${L.i+1}/${n}`;
+  $('tspTraceBox').hidden=false;$('tspTraceCount').textContent=`Paso ${L.i+1}/${n}`;
   $('tspProgress').max=n-1;$('tspProgress').value=L.i;
-  $('tspPlay').textContent=L.timer?'⏸ Pausar':'▶ Reproducir';
+  $('tspPlay').textContent=L.timer?'Pausar':'Reproducir';
   $('tspPrev').disabled=L.i<=0;$('tspNext').disabled=L.i>=n-1;
   $('tspExplain').innerHTML=tspStepText(L,L.steps[L.i]);
   const nm=p=>bases[L.ids[p]].name;
-  $('tspTrace').innerHTML=L.steps.map((s,k)=>`<li data-step="${k}" class="${k===L.i?'current':''}">${s.final?'Cierre: ruta óptima':`${nm(s.from)} → ${nm(s.to)} · ${tspUnit(plan,s.cost)} ${s.improved?'✓':'✗'}`}</li>`).join('');
+  $('tspTrace').innerHTML=L.steps.map((s,k)=>`<li data-step="${k}" class="${k===L.i?'current':''}">${s.final?'Cierre: ruta óptima':`${nm(s.from)} → ${nm(s.to)} · ${tspUnit(plan,s.cost)} ${s.improved?'mejora':'descartada'}`}</li>`).join('');
   const cur=$('tspTrace').querySelector('li.current');
   if(cur)$('tspTrace').scrollTop=Math.max(0,cur.offsetTop-$('tspTrace').clientHeight/2);
+}
+function tspRoadsSvg(){
+  let out='';
+  for(const road of ROAD_TOLLS){
+    const a=bases[road.a],b=bases[road.b],open=a.owner==='blue'&&b.owner==='blue';
+    if(!open&&a.owner==='red'&&b.owner==='red')continue;
+    out+=open?`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#8ec5ff" stroke-width="9" stroke-linecap="round" opacity=".42"/>`
+              :`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#ff7869" stroke-width="3" stroke-dasharray="6 8" opacity=".6"/>`;
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,mx=(a.x+b.x)/2-dy/len*13,my=(a.y+b.y)/2+dx/len*13;
+    out+=`<g class="toll-marker ${open?'':'blocked'}" transform="translate(${mx} ${my})"><circle r="13"/><text y="4">${open?'$'+road.toll:'×'}</text></g>`;
+  }
+  return out;
+}
+function tspPathMid(pts){
+  let tot=0;const seg=[];
+  for(let i=0;i<pts.length-1;i++){const d=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y);seg.push(d);tot+=d;}
+  let acc=0;
+  for(let i=0;i<seg.length;i++){if(acc+seg[i]>=tot/2){const t=(tot/2-acc)/(seg[i]||1);return {x:pts[i].x+(pts[i+1].x-pts[i].x)*t,y:pts[i].y+(pts[i+1].y-pts[i].y)*t};}acc+=seg[i];}
+  return pts[0];
 }
 function drawTspStep(){
   const L=tspLab,layer=$('traceLayer');
@@ -631,18 +799,21 @@ function drawTspStep(){
   const s=L.steps[L.i];
   if(s.final){
     const pts=L.plan.routeIds.map(id=>bases[id]);
-    layer.innerHTML=`<polyline points="${pts.map(b=>`${b.x},${b.y}`).join(' ')}" fill="none" stroke="#70e5af" stroke-width="9" stroke-linejoin="round" opacity=".9"/>`
+    layer.innerHTML=tspRoadsSvg()+`<polyline points="${pts.map(b=>`${b.x},${b.y}`).join(' ')}" fill="none" stroke="#70e5af" stroke-width="9" stroke-linejoin="round" opacity=".9"/>`
       +L.plan.destinationIds.map(id=>`<circle cx="${bases[id].x}" cy="${bases[id].y}" r="30" fill="none" stroke="#70e5af" stroke-width="5"/>`).join('');
     return;
   }
   const from=bases[L.ids[s.from]],to=bases[L.ids[s.to]],color=s.improved?'#70e5af':'#ff7869';
-  let out='';
-  L.ids.forEach((id,p)=>{if(s.mask&(1<<p))out+=`<circle cx="${bases[id].x}" cy="${bases[id].y}" r="24" fill="#ffc66326" stroke="#ffc663" stroke-width="3"/>`;});
-  out+=`<line x1="${from.x}" y1="${from.y}" x2="${to.x}" y2="${to.y}" stroke="${color}" stroke-width="7" stroke-dasharray="10 6"/>`
+  let out=tspRoadsSvg();
+  const leg=L.legs[L.ids[s.from]+'-'+L.ids[s.to]],path=leg?leg.path.map(id=>bases[id]):[from,to];
+  L.ids.forEach((id,p)=>{if(s.mask&(1<<p))out+=`<circle cx="${bases[id].x}" cy="${bases[id].y}" r="24" fill="#ffc663" fill-opacity=".15" stroke="#ffc663" stroke-width="3"/>`;});
+  out+=`<polyline points="${path.map(b=>`${b.x},${b.y}`).join(' ')}" fill="none" stroke="${color}" stroke-width="8" stroke-linejoin="round" stroke-dasharray="10 6"/>`
     +`<circle cx="${from.x}" cy="${from.y}" r="34" fill="none" stroke="#ffffff" stroke-width="4"/>`
     +`<circle cx="${to.x}" cy="${to.y}" r="30" fill="none" stroke="${color}" stroke-width="5"/>`
-    +`<text x="${to.x}" y="${to.y-44}" text-anchor="middle" font-size="22" font-weight="700" fill="#ffffff" stroke="#09111e" stroke-width="5" paint-order="stroke">${tspUnit(L.plan,s.cost)}</text>`;
-  layer.innerHTML=out;
+    ;
+  const specs=[{x:to.x,y:to.y-62,text:`acum. ${tspUnit(L.plan,s.cost,true)}`,color,cur:true}];
+  if(leg){const m=tspPathMid(path);specs.push({x:m.x,y:m.y,text:`tramo +${tspUnit(L.plan,L.plan.mode===0?leg.money:leg.distance,true)}`,color});}
+  layer.innerHTML=out+segPlaceTags(specs,true);
 }
 function tspGo(i){
   if(!tspLab)return;
@@ -650,7 +821,7 @@ function tspGo(i){
   renderTspLab();drawTspStep();
 }
 function tspPause(){
-  if(tspLab&&tspLab.timer){clearInterval(tspLab.timer);tspLab.timer=null;if($('tspPlay'))$('tspPlay').textContent='▶ Reproducir';}
+  if(tspLab&&tspLab.timer){clearInterval(tspLab.timer);tspLab.timer=null;if($('tspPlay'))$('tspPlay').textContent='Reproducir';}
 }
 function tspPlay(){
   if(!tspLab)return;
@@ -660,7 +831,7 @@ function tspPlay(){
     if(!tspLab||tspLab.i>=tspLab.steps.length-1){tspPause();return;}
     tspGo(tspLab.i+1);
   },Number($('tspSpeed').value));
-  $('tspPlay').textContent='⏸ Pausar';
+  $('tspPlay').textContent='Pausar';
 }
 function startTspDemo(){
   const dest=ownerBases('blue').filter(b=>b.id!==0).map(b=>b.id).sort((a,b)=>a-b).slice(0,4);
@@ -684,14 +855,14 @@ function renderTspPanel(){
 }
 
 function setupTabs(){document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>switchTab(btn.dataset.tab)));document.querySelectorAll('.algorithm-tab').forEach(btn=>btn.addEventListener('click',()=>switchAlgo(btn.dataset.algo)));}
-function switchTab(tab){stopReplay();currentTab=tab;$('labColumn').hidden=tab!=='algorithms';$('labToggle').setAttribute('aria-pressed',tab==='algorithms'?'true':'false');document.querySelector('.main-layout')?.classList.toggle('lab-open',tab==='algorithms');document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');});$('operationsPanel').classList.toggle('active',tab==='operations');$('algorithmsPanel').classList.toggle('active',tab==='algorithms');}
-function switchAlgo(algo){stopReplay();currentAlgo=algo;document.querySelectorAll('.algorithm-tab').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));['segment','tsp','hull'].forEach(a=>$(`${a}View`).classList.toggle('active',a===algo));if(algo==='tsp'&&tspLab)drawTspStep();if(algo==='hull'&&hullLab)drawHullStep();}
+function switchTab(tab){stopReplay();if(currentTab==='convoy'&&tab!=='convoy'&&convoyPlanning){convoyPlanning=false;stopConvoyPreview();renderMap();}currentTab=tab;$('labColumn').hidden=!(tab==='algorithms'||tab==='convoy');$('labToggle').setAttribute('aria-pressed',tab==='algorithms'?'true':'false');document.querySelector('.main-layout')?.classList.toggle('lab-open',tab==='algorithms'||tab==='convoy');document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.tab===tab;b.classList.toggle('active',active);b.setAttribute('aria-selected',active?'true':'false');});$('operationsPanel').classList.toggle('active',tab==='operations');$('algorithmsPanel').classList.toggle('active',tab==='algorithms');$('convoyPanel').classList.toggle('active',tab==='convoy');}
+function switchAlgo(algo){stopReplay();currentAlgo=algo;document.querySelectorAll('.algorithm-tab').forEach(b=>b.classList.toggle('active',b.dataset.algo===algo));['segment','tsp','hull'].forEach(a=>$(`${a}View`).classList.toggle('active',a===algo));if(algo==='tsp'&&tspLab)drawTspStep();if(algo==='hull'&&hullLab)drawHullStep();if(algo==='segment'&&segLab)drawSegMap();}
 function showToast(message){const t=$('toast');t.textContent=message;t.classList.add('show');clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.classList.remove('show'),2500);}
 function showHelp(){$('helpModal').hidden=false;}function closeHelp(){$('helpModal').hidden=true;}
 function wireEvents(){
   $('labToggle').addEventListener('click',()=>switchTab(currentTab==='algorithms'?'operations':'algorithms'));$('replayUpdate').addEventListener('click',playGameUpdate);wireTspLab();wireHullLab();$('stopReplay').addEventListener('click',()=>{stopReplay();renderTree();renderHullPanel();if(lastTsp)renderTspPanel();});
-  $('attackButton').addEventListener('click',attack);$('reinforceButton').addEventListener('click',reinforce);$('convoyButton').addEventListener('click',openConvoyPlanner);$('sendSelectedConvoy').addEventListener('click',sendConvoy);$('closeConvoy').addEventListener('click',closeConvoyPlanner);$('convoyModal').addEventListener('click',e=>{if(e.target===$('convoyModal'))closeConvoyPlanner();});$('endTurnButton').addEventListener('click',endTurn);$('newGameButton').addEventListener('click',()=>{resetGame();showToast('Nueva partida iniciada.');});
-  $('queryRangeButton').addEventListener('click',querySegment);wireSegLab();$('goSegmentTree').addEventListener('click',()=>{switchTab('algorithms');switchAlgo('segment');});$('backToOperations').addEventListener('click',()=>switchTab('operations'));$('showHullButton').addEventListener('click',()=>{stopReplay();showHulls=true;renderMap();showToast('Envolventes territoriales visibles en el mapa.');});
+  $('attackButton').addEventListener('click',()=>{leavePlanner();attack();});$('reinforceButton').addEventListener('click',()=>{leavePlanner();reinforce();});$('convoyButton').addEventListener('click',openConvoyPlanner);$('sendSelectedConvoy').addEventListener('click',sendConvoy);$('closeConvoy').addEventListener('click',closeConvoyPlanner);$('endTurnButton').addEventListener('click',()=>{leavePlanner();endTurn();});$('newGameButton').addEventListener('click',()=>{resetGame();showToast('Nueva partida iniciada.');});
+  $('queryRangeButton').addEventListener('click',querySegment);wireSegLab();wireHelp();$('goSegmentTree').addEventListener('click',()=>{switchTab('algorithms');switchAlgo('segment');});$('backToOperations').addEventListener('click',()=>switchTab('operations'));$('showHullButton').addEventListener('click',()=>{stopReplay();showHulls=true;renderMap();showToast('Envolventes territoriales visibles en el mapa.');});
   $('helpButton').addEventListener('click',showHelp);$('closeHelp').addEventListener('click',closeHelp);$('startPlaying').addEventListener('click',closeHelp);$('helpModal').addEventListener('click',e=>{if(e.target===$('helpModal'))closeHelp();});
 }
 
